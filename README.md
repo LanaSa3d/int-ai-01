@@ -51,6 +51,7 @@ Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or custo
 - [Technology stack decision](docs/technology-stack.md)
 - [Project timeline](docs/project-timeline.md)
 - [Presentation-ready timeline PDF](output/pdf/INT-AI-01_Project_Timeline.pdf)
+- [August 21 weekly meeting guide](output/pdf/INT-AI-01_Weekly_Meeting_Guide_2026-08-21.pdf)
 - [August 20 weekly progress review](docs/weekly-progress-2026-08-20.md)
 
 ## Planned phases
