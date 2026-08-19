@@ -46,16 +46,16 @@ Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or custo
 
 - [Technology stack decision](docs/technology-stack.md)
 - [Project timeline](docs/project-timeline.md)
-- [Open APTWatch decisions](docs/open-decisions.md)
+- [Presentation-ready timeline PDF](output/pdf/INT-AI-01_Project_Timeline.pdf)
 - [August 20 weekly progress review](docs/weekly-progress-2026-08-20.md)
 
 ## Planned phases
 
 1. Requirements, architecture, and project foundation
-2. Supabase schema and authentication
-3. Document ingestion and versioning
-4. Metadata-filtered vector retrieval
-5. Grounded generation and citations
+2. First small RAG flow with synthetic passages and mock providers
+3. Supabase schema, authentication, and access control
+4. Document ingestion, chunking, embeddings, and filtered retrieval
+5. Grounded generation, citations, and conversation controls
 6. Chat and administration interfaces
 7. Security, evaluation, and Docker delivery
 

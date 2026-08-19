@@ -1,11 +1,14 @@
 # INT-AI-01 Project Timeline
 
-**Proposed project period:** August 10 to September 27, 2026  
-**Internship period:** August 10 to October 10, 2026 - the remaining internship time is not assigned to this project  
-**Review cadence:** Weekly  
-**Last updated:** August 19, 2026
+**Proposed project period:** August 10 to September 27, 2026
 
-This is a proposed project schedule for discussion with APTWatch. The specification does not state a project deadline, so the supervisor should confirm or adjust the September 27 target.
+**Internship period:** August 10 to October 10, 2026
+
+**Review cadence:** Weekly
+
+**Development approach:** Build a small working path early, then improve and secure it each week.
+
+This is a seven-week project plan, not an internship-long plan. It starts the RAG implementation in Week 2 so APTWatch can review working logic early instead of waiting until the final weeks.
 
 ## Timeline overview
 
@@ -16,81 +19,56 @@ gantt
     axisFormat %b %d
 
     section Foundation
-    Specification and scope review            :done, w1, 2026-08-10, 7d
-    Architecture and simple project plan        :active, w2, 2026-08-17, 7d
+    Requirements and FastAPI foundation       :done, w1, 2026-08-10, 7d
 
-    section Build
-    Supabase tables and user access              :w3, 2026-08-24, 7d
-    Document upload and search                   :w4, 2026-08-31, 7d
-    Answers, citations, and safe fallback        :w5, 2026-09-07, 7d
+    section Early working path
+    First RAG logic and synthetic demo         :active, w2, 2026-08-17, 7d
 
-    section Finish
-    React pages, Arabic, and English              :w6, 2026-09-14, 7d
-    Tests, Docker, documents, and final demo      :w7, 2026-09-21, 7d
+    section Secure implementation
+    Supabase data and access control            :w3, 2026-08-24, 7d
+    Ingestion, chunking, and retrieval           :w4, 2026-08-31, 7d
+    Grounded generation and conversation         :w5, 2026-09-07, 7d
+
+    section Product and delivery
+    React chat and administration                :w6, 2026-09-14, 7d
+    Security, evaluation, Docker, and handover   :w7, 2026-09-21, 7d
 ```
 
-## Weekly plan and demonstration target
+## Weekly implementation and review plan
 
-| Week | Dates | Main objective | Demonstration for weekly review | Status |
+| Week | Dates | What will be built | What APTWatch can review | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Aug 10-16 | Understand the specification and establish the project foundation | Requirements summary, architecture direction, project structure | Complete |
-| 2 | Aug 17-23 | Prepare the architecture, selected tools, timeline, and project foundation | Two platform configurations, health/readiness API, passing tests, architecture, timeline | In progress |
-| 3 | Aug 24-30 | Set up Supabase and the basic tables and access rules | Demo users, platforms, tenants, roles, and protected data | Planned |
-| 4 | Aug 31-Sep 6 | Upload documents, split their text, and make the text searchable | Upload and search synthetic IMTITHAL and EMDAD documents without mixing them | Planned |
-| 5 | Sep 7-13 | Answer questions using document evidence | Answer with a citation, refuse unsupported questions, and handle a follow-up | Planned |
-| 6 | Sep 14-20 | Build the minimum React chat and document-management pages | Login, chat, Arabic/English layout, citations, upload, delete, and re-index | Planned |
-| 7 | Sep 21-27 | Test and prepare the final prototype | Security tests, evaluation, Docker startup, documentation, and final demo | Planned |
+| 1 | Aug 10-16 | Requirements, architecture, platform configuration, FastAPI foundation, health endpoints, and initial tests | Project structure, architecture, separate IMTITHAL/EMDAD configurations, and test results | Complete |
+| 2 | Aug 17-23 | First small RAG flow: request/response models, query orchestrator, simple synthetic retrieval, citations, fallback, and tests | A question enters the API, finds a synthetic platform-specific passage, and returns a cited answer or safe fallback | In progress |
+| 3 | Aug 24-30 | Supabase schema, Auth context, platforms, tenants, roles, memberships, Row Level Security, and access tests | A user can access an allowed tenant while cross-tenant and wrong-platform access are blocked | Planned |
+| 4 | Aug 31-Sep 6 | Document upload, versioning, parsing, chunking, metadata, Gemini embeddings, pgvector, and filtered retrieval | Synthetic IMTITHAL and EMDAD documents are uploaded and searched without platform or tenant mixing | Planned |
+| 5 | Sep 7-13 | DeepSeek grounded generation, Arabic/English prompts, evidence threshold, citations, refusal, bounded follow-ups, and prompt-injection tests | Supported questions return cited answers; unsupported and wrong-platform questions safely refuse | Planned |
+| 6 | Sep 14-20 | Minimum React chat and administration pages, login, Arabic RTL layout, English layout, citations, upload, delete, and re-index | Reviewers use the browser interface for the required chat and document-management paths | Planned |
+| 7 | Sep 21-27 | Evaluation suite, security tests, redacted audit logs, Docker, final documentation, fixes, and protected review deployment | Complete acceptance demonstration and handover package | Planned |
 
-## Milestones
+## When the RAG logic is implemented
 
-### Milestone 1 - Foundation review - August 20
+| RAG part | Start | Final connection |
+| --- | --- | --- |
+| Request and response models | Week 2 | Refined through Week 5 |
+| Query-flow orchestration | Week 2 | Connected to authenticated context in Week 3 |
+| Retrieval logic | Simple synthetic retrieval in Week 2 | Gemini embeddings and filtered pgvector retrieval in Week 4 |
+| Platform-specific citations and fallback | Week 2 | Evidence thresholds and final citation validation in Week 5 |
+| Authentication and authorization | Week 3 | Re-tested during Week 7 security testing |
+| Document ingestion and chunking | Week 4 | Re-index and deletion available through the Week 6 administration page |
+| Arabic and English answer generation | Week 5 | Displayed in the Week 6 React interface |
+| Conversation context and prompt-injection controls | Week 5 | Included in Week 7 evaluation and security tests |
 
-- Requirements and mandatory/optional scope understood.
-- Architecture and security boundaries documented.
-- IMTITHAL and EMDAD configurations load separately.
-- Health and readiness endpoints respond.
-- Four automated tests, Ruff, and mypy pass.
-- Technology choices and unresolved approvals are visible.
+## Why this order is useful
 
-### Milestone 2 - Secure data foundation - August 30
+Week 2 produces a thin end-to-end RAG example using synthetic text and deterministic mock providers. It is intentionally simple, but it makes the query flow visible and testable early. Later weeks replace each simple part with the required secure implementation without redesigning the whole application.
 
-- Supabase project configured.
-- Schema and SQL migrations created.
-- User access and membership rules tested.
-- Initial RLS and cross-tenant denial tests present.
+This means the team can review the RAG behavior throughout development while security, database filtering, multilingual retrieval, and the interface are added in controlled steps.
 
-### Milestone 3 - Searchable knowledge base - September 6
+## Scope protection
 
-- Synthetic documents can be uploaded and versioned.
-- Chunks preserve citation and authorization metadata.
-- Search returns only the correct platform, tenant, and role content.
-
-### Milestone 4 - End-to-end RAG answer - September 13
-
-- Supported questions return grounded, cited answers.
-- Unsupported and wrong-platform questions return controlled fallbacks.
-- Arabic, English, cross-language, and follow-up behavior is demonstrated.
-
-### Milestone 5 - Minimum interfaces - September 20
-
-- Chat and admin interfaces are usable.
-- Arabic and English layouts are available.
-- Citations and fallback states are visible.
-
-### Milestone 6 - Complete prototype and handover - September 27
-
-- Security and evaluation suites run.
-- Audit events are safely recorded.
-- The application starts with Docker.
-- Acceptance demonstration completed.
-- Technical, API, installation, administrator, user, security, and evaluation documentation completed.
-- Presentation, demonstration video, and approved repository export prepared.
-
-## Approval and schedule protection
-
-- Supabase will be used for the prototype.
-- Gemini embeddings and DeepSeek answer generation will be used only with synthetic documents during development.
-- If API access is delayed, development will continue with synthetic documents and mock AI providers.
-- Optional features will not replace required acceptance work.
-- Each weekly review will demonstrate one small tested result and identify the following week's goal.
-- September 28 to October 10 is intentionally outside the proposed project schedule. APTWatch may use it for feedback, requested corrections, or other internship work, but it is not presented as planned INT-AI-01 development time.
+- Only synthetic IMTITHAL and EMDAD documents are used during development.
+- Gemini embeddings and DeepSeek answers remain behind small replaceable interfaces.
+- Automated tests use mock providers so they do not spend API credit or send data externally.
+- Optional OCR, voice, reranking, hybrid search, support tickets, live platform APIs, and agentic actions remain deferred.
+- September 28 to October 10 remains available for feedback or requested corrections rather than planned core development.

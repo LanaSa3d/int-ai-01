@@ -21,7 +21,7 @@ The project specification has been reviewed and reduced into an understandable i
 - Added tests for application startup, both platform configurations, namespace separation, and unknown-platform rejection.
 - Configured Pytest, Ruff, and strict mypy checks.
 - Added `.env.example`, `.gitignore`, and an internal-use notice.
-- Prepared the project timeline and approval decision register.
+- Prepared the project timeline and recorded the selected technology decisions.
 
 ## Evidence available in the project
 
@@ -31,7 +31,6 @@ The project specification has been reviewed and reduced into an understandable i
 | Architecture and trust boundary | `docs/architecture.md` |
 | Technology-stack decision | `docs/technology-stack.md` |
 | Project timeline | `docs/project-timeline.md` |
-| APTWatch decision register | `docs/open-decisions.md` |
 | IMTITHAL configuration | `configs/platforms/imtithal.yaml` |
 | EMDAD configuration | `configs/platforms/emdad.yaml` |
 | Health API | `GET /api/v1/health` |
@@ -111,12 +110,13 @@ The current readiness result means that the application and platform configurati
 
 ## Proposed goal for the next weekly review
 
-Begin the Supabase foundation:
+Build the first small RAG flow before connecting external services:
 
-- create the first database tables;
-- add simple demo users, platforms, tenants, and roles;
-- add the first access rules;
-- test that a user cannot read another tenant's data;
-- continue using synthetic examples and a mock AI provider.
+- define the question request and answer response models;
+- write the simple query-flow orchestrator;
+- retrieve from a few synthetic platform-specific passages;
+- return a citation when evidence exists;
+- return the correct platform fallback when evidence is insufficient;
+- add tests for the supported, unsupported, and wrong-platform cases.
 
-This is one small step. It does not attempt to build the full chatbot at once.
+This creates visible RAG logic early. Supabase security and trusted user context follow in Week 3, before real vector retrieval is connected.
