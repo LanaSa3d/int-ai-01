@@ -4,11 +4,11 @@
 **Intern:** Lana Saad  
 **Internship period:** August 10 to October 10, 2026  
 **Proposed project period:** August 10 to September 27, 2026 - pending supervisor confirmation  
-**Current phase:** Requirements and architecture foundation
+**Current phase:** First small RAG flow
 
 ## One-minute progress summary
 
-The project specification has been reviewed and reduced into an understandable implementation sequence. A small FastAPI foundation now loads separate IMTITHAL and EMDAD configurations and exposes health and readiness endpoints. Architecture, security boundaries, and the proposed technology stack are documented. Four automated tests, Ruff, and mypy currently pass. No database, external AI provider, real APTWatch document, or confidential customer data has been connected.
+The project specification has been reviewed and reduced into an understandable implementation sequence. A small FastAPI foundation now loads separate IMTITHAL and EMDAD configurations and exposes health and readiness endpoints. The first temporary RAG flow also accepts a question, searches synthetic platform-specific passages, and returns either a citation or a safe fallback. Architecture, security boundaries, and the proposed technology stack are documented. Eight automated tests, Ruff, and mypy currently pass. No database, external AI provider, real APTWatch document, or confidential customer data has been connected.
 
 ## What is completed
 
@@ -18,7 +18,11 @@ The project specification has been reviewed and reduced into an understandable i
 - Created separate IMTITHAL and EMDAD YAML configurations.
 - Created a FastAPI application factory.
 - Added public liveness and development-readiness endpoints.
+- Added the first chat request, answer, and citation models.
+- Added simple platform-filtered retrieval over two synthetic passages.
+- Added a temporary chat endpoint with cited answers and safe fallback behavior.
 - Added tests for application startup, both platform configurations, namespace separation, and unknown-platform rejection.
+- Added tests for supported IMTITHAL and EMDAD questions, wrong-platform questions, and unsupported questions.
 - Configured Pytest, Ruff, and strict mypy checks.
 - Added `.env.example`, `.gitignore`, and an internal-use notice.
 - Prepared the project timeline and recorded the selected technology decisions.
@@ -35,21 +39,22 @@ The project specification has been reviewed and reduced into an understandable i
 | EMDAD configuration | `configs/platforms/emdad.yaml` |
 | Health API | `GET /api/v1/health` |
 | Readiness API | `GET /api/v1/ready` |
-| Automated tests | 4 passed |
+| Temporary RAG API | `POST /api/v1/platforms/{platform_id}/chat/query` |
+| Automated tests | 8 passed |
 | Ruff | All checks passed |
-| mypy | No issues in 7 source files |
+| mypy | No issues in 12 source files |
 
 ## What is intentionally not implemented yet
 
 - Supabase connection and SQL migrations.
 - Authentication, membership loading, and Row Level Security.
 - Document upload, parsing, chunking, and embeddings.
-- Vector retrieval and metadata filtering.
+- Gemini embedding and pgvector retrieval.
 - LLM calls, grounded answers, citations, and conversation history.
 - React chat and administration interfaces.
 - Docker and the final evaluation/security suites.
 
-These features are scheduled as small weekly phases. Supabase and synthetic sample documents have been confirmed. Gemini embeddings and DeepSeek `deepseek-v4-flash` answer generation are selected.
+These features are scheduled as small weekly phases. The current keyword retrieval and copied synthetic answer are intentionally temporary and easy to inspect. Supabase and synthetic sample documents have been confirmed. Gemini embeddings and DeepSeek `deepseek-v4-flash` answer generation are selected for the later connected implementation.
 
 ## Suggested five-minute demonstration
 
@@ -58,7 +63,7 @@ These features are scheduled as small weekly phases. Supabase and synthetic samp
 3. Start the local API:
 
    ```powershell
-   uvicorn app.main:app --reload
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
    ```
 
 4. Show these local endpoints:
@@ -66,15 +71,21 @@ These features are scheduled as small weekly phases. Supabase and synthetic samp
    - `http://127.0.0.1:8000/api/v1/health`
    - `http://127.0.0.1:8000/api/v1/ready`
 
-5. Run the current checks:
+5. Open `http://127.0.0.1:8000/docs` and try the temporary RAG endpoint with:
+
+   - an IMTITHAL control-owner question;
+   - an EMDAD supplier question;
+   - the supplier question under IMTITHAL to demonstrate the safe fallback.
+
+6. Run the current checks:
 
    ```powershell
-   pytest
-   ruff check .
-   mypy app
+   .\.venv\Scripts\python.exe -m pytest
+   .\.venv\Scripts\python.exe -m ruff check .
+   .\.venv\Scripts\python.exe -m mypy app
    ```
 
-6. Show `docs/project-timeline.md`, explain that it is a seven-week project plan rather than an internship-long plan, and ask the supervisor to confirm the September 27 target.
+7. Show the timeline PDF, explain that RAG implementation has started in Week 2, and ask the supervisor to confirm the September 27 target.
 
 ## Expected API output
 
@@ -110,13 +121,12 @@ The current readiness result means that the application and platform configurati
 
 ## Proposed goal for the next weekly review
 
-Build the first small RAG flow before connecting external services:
+After APTWatch reviews the first RAG flow, begin the Supabase security foundation:
 
-- define the question request and answer response models;
-- write the simple query-flow orchestrator;
-- retrieve from a few synthetic platform-specific passages;
-- return a citation when evidence exists;
-- return the correct platform fallback when evidence is insufficient;
-- add tests for the supported, unsupported, and wrong-platform cases.
+- create the first platform, tenant, role, and membership tables;
+- represent trusted user access separately from chat input;
+- add the first Row Level Security rules;
+- test allowed access and blocked cross-tenant access;
+- keep the simple RAG flow working while the trusted context is connected.
 
-This creates visible RAG logic early. Supabase security and trusted user context follow in Week 3, before real vector retrieval is connected.
+Document ingestion and external AI services remain separate later steps.

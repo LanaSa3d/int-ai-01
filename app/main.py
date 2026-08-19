@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.api.chat import router as chat_router
 from app.api.health import router as health_router
 from app.config.platforms import PlatformRegistry
 from app.config.settings import get_settings
@@ -17,8 +18,8 @@ def create_app() -> FastAPI:
     application.state.settings = settings
     application.state.platform_registry = platform_registry
     application.include_router(health_router, prefix="/api/v1", tags=["service"])
+    application.include_router(chat_router, prefix="/api/v1", tags=["chat"])
     return application
 
 
 app = create_app()
-

@@ -4,13 +4,17 @@ Secure, multilingual, platform-aware Retrieval-Augmented Generation prototype fo
 
 ## Current status
 
-Step 1 is complete:
+The foundation is complete and the first small RAG flow is now working:
 
 - project requirements have been reduced to a minimum viable acceptance scope;
 - architecture and trust boundaries are documented;
 - IMTITHAL and EMDAD are represented as separate platform configurations;
 - the FastAPI application exposes liveness and readiness endpoints;
-- initial automated tests verify startup and configuration isolation.
+- a temporary RAG endpoint searches only synthetic passages from the selected platform;
+- supported questions return a citation and unsupported questions return a safe fallback;
+- eight automated tests verify startup, configuration isolation, answers, citations, and fallbacks.
+
+The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Supabase access control, document ingestion, Gemini embeddings, pgvector retrieval, and DeepSeek generation will replace the temporary pieces in later phases.
 
 ## Technology direction
 
@@ -71,6 +75,21 @@ uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/docs` for the generated API documentation.
+
+The first RAG endpoint is:
+
+```text
+POST /api/v1/platforms/{platform_id}/chat/query
+```
+
+Example request body:
+
+```json
+{
+  "question": "How do I assign a control owner?",
+  "language": "en"
+}
+```
 
 Run the checks with:
 
