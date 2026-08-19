@@ -75,7 +75,7 @@ The application will define three replaceable interfaces:
 - `VectorRepository`: calls a Supabase PostgreSQL function that indexes and retrieves chunks with mandatory metadata filters.
 - `LanguageModelProvider`: generates an answer from supplied evidence without controlling authorization.
 
-The first implementation will use a multilingual Sentence Transformers model, Supabase pgvector, and a deterministic mock generator for automated tests. A configured production-approved LLM can be connected later without changing authorization or retrieval logic.
+The prototype will use Gemini `gemini-embedding-001` for multilingual embeddings, Supabase pgvector for filtered search, and DeepSeek `deepseek-v4-flash` for grounded answers. Automated tests will use deterministic mock providers, so tests do not spend API credits or send data to external services. These providers can be replaced later without changing authorization or retrieval logic.
 
 ## Initial data model
 

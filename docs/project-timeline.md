@@ -89,8 +89,8 @@ gantt
 ## Approval and schedule protection
 
 - Supabase will be used for the prototype.
-- No external LLM or real document will be connected before the remaining approvals are received.
-- If documents or an LLM are delayed, development will continue with synthetic documents and a mock answer provider.
+- Gemini embeddings and DeepSeek answer generation will be used only with synthetic documents during development.
+- If API access is delayed, development will continue with synthetic documents and mock AI providers.
 - Optional features will not replace required acceptance work.
 - Each weekly review will demonstrate one small tested result and identify the following week's goal.
 - September 28 to October 10 is intentionally outside the proposed project schedule. APTWatch may use it for feedback, requested corrections, or other internship work, but it is not presented as planned INT-AI-01 development time.
