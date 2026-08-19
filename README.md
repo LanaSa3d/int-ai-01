@@ -19,7 +19,7 @@ Step 1 is complete:
 - Supabase for PostgreSQL, authentication, storage, and pgvector
 - SQL migrations tracked with the Supabase CLI
 - Gemini `gemini-embedding-001` for multilingual embeddings
-- recommended Gemini `gemini-3.5-flash-lite` answer model behind a small application interface
+- DeepSeek `deepseek-v4-flash` for grounded answers behind a small application interface
 - Supabase Auth JWTs with trusted platform and tenant membership records
 - React for the later chat and administration interfaces
 - Docker Compose for local deployment
@@ -38,7 +38,7 @@ Supabase matches the intern's existing experience and keeps the prototype unders
 - Row Level Security provides a second protection layer around tenant-owned records.
 - SQL migrations keep every database change visible and explainable.
 
-React will use the public Supabase key only for authentication. The secret key will remain on the FastAPI backend and will never be exposed in frontend code.
+React will use the public Supabase key only for authentication. The Supabase secret key, Gemini key, and DeepSeek key will remain on the FastAPI backend and will never be exposed in frontend code.
 
 Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or customer documents require separate approval.
 

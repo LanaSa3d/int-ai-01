@@ -50,7 +50,7 @@ The project specification has been reviewed and reduced into an understandable i
 - React chat and administration interfaces.
 - Docker and the final evaluation/security suites.
 
-These features are scheduled as small weekly phases. Supabase and synthetic sample documents have been confirmed. Gemini embeddings are selected, and Gemini Flash-Lite is recommended for answer generation.
+These features are scheduled as small weekly phases. Supabase and synthetic sample documents have been confirmed. Gemini embeddings and DeepSeek `deepseek-v4-flash` answer generation are selected.
 
 ## Suggested five-minute demonstration
 
@@ -101,10 +101,13 @@ These features are scheduled as small weekly phases. Supabase and synthetic samp
 
 The current readiness result means that the application and platform configurations loaded. It does not yet claim that a database or AI provider is connected.
 
-## Questions to ask during the meeting
+## Choices confirmed after the meeting preparation
 
-1. May the company-owned project be stored in a private repository under Lana's personal GitHub account?
-2. May a private test deployment be created at `apt.alaasi.dev`?
+- The company-owned project may be stored in a private repository under Lana's personal GitHub account.
+- A protected review deployment may later use `apt.alaasi.dev`.
+- Only synthetic sample documents will be used during the prototype.
+- Gemini `gemini-embedding-001` will create embeddings.
+- DeepSeek `deepseek-v4-flash` will generate answers from retrieved evidence.
 
 ## Proposed goal for the next weekly review
 
