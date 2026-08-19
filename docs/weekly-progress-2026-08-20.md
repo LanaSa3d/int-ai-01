@@ -1,0 +1,119 @@
+# Weekly Progress Review - August 20, 2026
+
+**Project:** INT-AI-01 - Platform-Aware RAG Chatbot for APTWatch Services  
+**Intern:** Lana Saad  
+**Internship period:** August 10 to October 10, 2026  
+**Proposed project period:** August 10 to September 27, 2026 - pending supervisor confirmation  
+**Current phase:** Requirements and architecture foundation
+
+## One-minute progress summary
+
+The project specification has been reviewed and reduced into an understandable implementation sequence. A small FastAPI foundation now loads separate IMTITHAL and EMDAD configurations and exposes health and readiness endpoints. Architecture, security boundaries, and the proposed technology stack are documented. Four automated tests, Ruff, and mypy currently pass. No database, external AI provider, real APTWatch document, or confidential customer data has been connected.
+
+## What is completed
+
+- Reviewed the complete project specification and separated mandatory, recommended, and optional work.
+- Chosen one shared configurable engine instead of separate chatbot codebases.
+- Documented trusted context, SQL-first filtering, citation, refusal, and provider-independence principles.
+- Created separate IMTITHAL and EMDAD YAML configurations.
+- Created a FastAPI application factory.
+- Added public liveness and development-readiness endpoints.
+- Added tests for application startup, both platform configurations, namespace separation, and unknown-platform rejection.
+- Configured Pytest, Ruff, and strict mypy checks.
+- Added `.env.example`, `.gitignore`, and an internal-use notice.
+- Prepared the project timeline and approval decision register.
+
+## Evidence available in the project
+
+| Evidence | Location or result |
+| --- | --- |
+| Working requirements | `docs/requirements.md` |
+| Architecture and trust boundary | `docs/architecture.md` |
+| Technology-stack decision | `docs/technology-stack.md` |
+| Project timeline | `docs/project-timeline.md` |
+| APTWatch decision register | `docs/open-decisions.md` |
+| IMTITHAL configuration | `configs/platforms/imtithal.yaml` |
+| EMDAD configuration | `configs/platforms/emdad.yaml` |
+| Health API | `GET /api/v1/health` |
+| Readiness API | `GET /api/v1/ready` |
+| Automated tests | 4 passed |
+| Ruff | All checks passed |
+| mypy | No issues in 7 source files |
+
+## What is intentionally not implemented yet
+
+- Supabase connection and SQL migrations.
+- Authentication, membership loading, and Row Level Security.
+- Document upload, parsing, chunking, and embeddings.
+- Vector retrieval and metadata filtering.
+- LLM calls, grounded answers, citations, and conversation history.
+- React chat and administration interfaces.
+- Docker and the final evaluation/security suites.
+
+These features are scheduled as small weekly phases. Supabase and synthetic sample documents have been confirmed. Gemini embeddings are selected, and Gemini Flash-Lite is recommended for answer generation.
+
+## Suggested five-minute demonstration
+
+1. Open `docs/architecture.md` and explain the trusted request flow.
+2. Show the two files in `configs/platforms/` and explain how one engine changes by configuration.
+3. Start the local API:
+
+   ```powershell
+   uvicorn app.main:app --reload
+   ```
+
+4. Show these local endpoints:
+
+   - `http://127.0.0.1:8000/api/v1/health`
+   - `http://127.0.0.1:8000/api/v1/ready`
+
+5. Run the current checks:
+
+   ```powershell
+   pytest
+   ruff check .
+   mypy app
+   ```
+
+6. Show `docs/project-timeline.md`, explain that it is a seven-week project plan rather than an internship-long plan, and ask the supervisor to confirm the September 27 target.
+
+## Expected API output
+
+`GET /api/v1/health`
+
+```json
+{
+  "status": "ok"
+}
+```
+
+`GET /api/v1/ready`
+
+```json
+{
+  "status": "ready",
+  "configured_platforms": [
+    "emdad",
+    "imtithal"
+  ]
+}
+```
+
+The current readiness result means that the application and platform configurations loaded. It does not yet claim that a database or AI provider is connected.
+
+## Questions to ask during the meeting
+
+1. May the company-owned project be stored in a private repository under Lana's personal GitHub account?
+2. May a private test deployment be created at `apt.alaasi.dev`?
+
+## Proposed goal for the next weekly review
+
+Begin the Supabase foundation:
+
+- create the first database tables;
+- add simple demo users, platforms, tenants, and roles;
+- add the first access rules;
+- test that a user cannot read another tenant's data;
+- continue using synthetic examples and a mock AI provider.
+
+This is one small step. It does not attempt to build the full chatbot at once.

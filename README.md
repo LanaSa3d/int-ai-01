@@ -1,0 +1,85 @@
+# INT-AI-01: Platform-Aware RAG Chatbot
+
+Secure, multilingual, platform-aware Retrieval-Augmented Generation prototype for APTWatch services.
+
+## Current status
+
+Step 1 is complete:
+
+- project requirements have been reduced to a minimum viable acceptance scope;
+- architecture and trust boundaries are documented;
+- IMTITHAL and EMDAD are represented as separate platform configurations;
+- the FastAPI application exposes liveness and readiness endpoints;
+- initial automated tests verify startup and configuration isolation.
+
+## Technology direction
+
+- Python 3.12
+- FastAPI and Pydantic
+- Supabase for PostgreSQL, authentication, storage, and pgvector
+- SQL migrations tracked with the Supabase CLI
+- Gemini `gemini-embedding-001` for multilingual embeddings
+- recommended Gemini `gemini-3.5-flash-lite` answer model behind a small application interface
+- Supabase Auth JWTs with trusted platform and tenant membership records
+- React for the later chat and administration interfaces
+- Docker Compose for local deployment
+- Pytest, Ruff, and mypy for quality checks
+
+The implementation intentionally avoids coupling access control to prompts or to an LLM. Platform, tenant, and role restrictions will be enforced in FastAPI, approved database policies, and filtered PostgreSQL queries.
+
+## Why Supabase
+
+Supabase matches the intern's existing experience and keeps the prototype understandable:
+
+- Supabase Auth handles sign-in and issues user access tokens.
+- PostgreSQL stores users, platforms, tenants, documents, conversations, and audit records.
+- pgvector stores document embeddings in the same database.
+- Supabase Storage holds uploaded source files.
+- Row Level Security provides a second protection layer around tenant-owned records.
+- SQL migrations keep every database change visible and explainable.
+
+React will use the public Supabase key only for authentication. The secret key will remain on the FastAPI backend and will never be exposed in frontend code.
+
+Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or customer documents require separate approval.
+
+## Project planning and weekly review
+
+- [Technology stack decision](docs/technology-stack.md)
+- [Project timeline](docs/project-timeline.md)
+- [Open APTWatch decisions](docs/open-decisions.md)
+- [August 20 weekly progress review](docs/weekly-progress-2026-08-20.md)
+
+## Planned phases
+
+1. Requirements, architecture, and project foundation
+2. Supabase schema and authentication
+3. Document ingestion and versioning
+4. Metadata-filtered vector retrieval
+5. Grounded generation and citations
+6. Chat and administration interfaces
+7. Security, evaluation, and Docker delivery
+
+See `docs/requirements.md` and `docs/architecture.md` for the working specification.
+
+## Local setup
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for the generated API documentation.
+
+Run the checks with:
+
+```powershell
+pytest
+ruff check .
+mypy app
+```
+
+## Confidentiality
+
+Only synthetic, non-sensitive documents belong in `sample_data/`. Do not commit customer data, APTWatch confidential documents, credentials, API keys, or secrets.

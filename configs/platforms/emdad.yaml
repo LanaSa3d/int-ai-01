@@ -1,0 +1,21 @@
+platform_id: emdad
+platform_name: EMDAD
+assistant_name: EMDAD Assistant
+default_language: ar
+supported_languages:
+  - ar
+  - en
+knowledge_namespace: emdad
+allowed_modules:
+  - procurement
+  - inventory
+  - suppliers
+  - sales
+terminology:
+  supplier: Supplier
+  purchase_order: Purchase Order
+fallback_message_en: >-
+  The available EMDAD documentation does not contain enough information to answer this question.
+fallback_message_ar: >-
+  لا تحتوي وثائق إمداد المتاحة على معلومات كافية للإجابة عن هذا السؤال.
+

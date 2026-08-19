@@ -1,0 +1,104 @@
+# System Architecture
+
+## Design principles
+
+- One shared engine is configured per platform rather than duplicated.
+- Trusted identity context is resolved before the request reaches retrieval.
+- Supabase keeps PostgreSQL records, authentication, uploaded files, and pgvector embeddings within one platform for the prototype.
+- Embedding, vector-search, and LLM implementations sit behind interfaces so providers can be replaced.
+- Citations are built from retrieved chunk metadata, not invented by the model.
+- Unsupported evidence produces a controlled fallback rather than a speculative answer.
+
+## Container view
+
+```mermaid
+flowchart LR
+    User["Platform user"] --> UI["React chat interface"]
+    Admin["Administrator"] --> AdminUI["React administration interface"]
+    UI --> API["FastAPI service"]
+    AdminUI --> API
+    API --> Auth["JWT authentication and RBAC"]
+    Auth --> Orchestrator["RAG orchestrator"]
+    Orchestrator --> Retriever["Metadata-filtered retriever"]
+    Retriever --> Database["Supabase PostgreSQL and pgvector"]
+    Orchestrator --> Generator["LLM provider interface"]
+    Orchestrator --> Audit["Redacted audit logging"]
+    AdminUI --> Ingestion["Document ingestion service"]
+    UI --> SupabaseAuth["Supabase Auth"]
+    SupabaseAuth --> API
+    Ingestion --> Storage["Supabase Storage"]
+    Ingestion --> Database
+```
+
+## Trusted request flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as API
+    participant T as Supabase token verifier
+    participant R as Retriever
+    participant G as Generator
+    participant D as Database
+
+    U->>A: Question, module, language, conversation ID
+    A->>T: Verify bearer token
+    T-->>A: verified user ID
+    A->>D: Load platform, tenant, and role memberships
+    D-->>A: Authorized trusted context
+    A->>R: Query plus verified context
+    R->>D: Similarity search with platform, tenant, and role filters
+    D-->>R: Authorized chunks only
+    R-->>A: Evidence and metadata
+    alt Evidence is sufficient
+        A->>G: System rules plus evidence plus question
+        G-->>A: Grounded answer
+        A-->>U: Answer and citations built from chunk metadata
+    else Evidence is insufficient
+        A-->>U: Platform-specific controlled fallback
+    end
+```
+
+## Security boundary
+
+The request body may specify the question, active module, answer language, and conversation identifier. It may not select its own user identity or grant itself platform, tenant, or role access. The user identity comes from a verified Supabase access token. Platform, tenant, and role access are then loaded from persisted membership records.
+
+The vector search is implemented as a PostgreSQL function called through Supabase. It includes mandatory platform, tenant, role, module, language, and version filters before similarity ranking. Retrieving broadly and filtering afterward is prohibited because unauthorized text would already have crossed the trust boundary.
+
+Supabase Row Level Security is enabled on every exposed tenant-owned table. RLS is defense in depth; FastAPI must still perform authorization before starting ingestion, retrieval, evaluation, or administration operations.
+
+## Provider boundaries
+
+The application will define three replaceable interfaces:
+
+- `EmbeddingProvider`: converts text into multilingual vectors.
+- `VectorRepository`: calls a Supabase PostgreSQL function that indexes and retrieves chunks with mandatory metadata filters.
+- `LanguageModelProvider`: generates an answer from supplied evidence without controlling authorization.
+
+The first implementation will use a multilingual Sentence Transformers model, Supabase pgvector, and a deterministic mock generator for automated tests. A configured production-approved LLM can be connected later without changing authorization or retrieval logic.
+
+## Initial data model
+
+The relational design will include users, roles, platforms, tenants, platform memberships, platform configurations, documents, document versions, chunks, conversations, messages, citations, feedback, evaluation questions, evaluation results, and immutable audit events.
+
+Every document version and chunk carries platform and tenant scope. Shared documents use an explicit shared scope rather than an absent tenant value.
+
+## Key decisions
+
+### Supabase with pgvector
+
+Supabase is built on PostgreSQL and supports pgvector, so vector metadata remains close to authorization data and can be filtered in SQL before similarity results are returned. Supabase Auth, Storage, and Row Level Security reduce the amount of custom infrastructure while keeping the important logic visible in SQL and Python.
+
+For development, the project can use a hosted Supabase project. The schema is stored as version-controlled SQL migrations so it can later be reproduced with the local Supabase CLI or an approved self-hosted environment.
+
+### Backend and frontend key usage
+
+React receives only the Supabase URL and publishable key. The FastAPI service receives the backend secret through environment variables. The secret key is used only for narrowly scoped server-side operations because it can bypass Row Level Security. Normal user operations preserve the user's access token so RLS policies still apply.
+
+### Direct orchestration before a RAG framework
+
+The minimum pipeline will use small application-owned interfaces rather than depending deeply on LangChain or LlamaIndex. This keeps trusted-context enforcement visible and testable. A framework can be added behind those interfaces if it provides clear value.
+
+### Synthetic sample knowledge bases
+
+The repository will contain only synthetic IMTITHAL and EMDAD samples created for testing. Confidential company or customer documents must remain outside version control.

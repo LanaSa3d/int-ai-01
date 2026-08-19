@@ -1,0 +1,21 @@
+platform_id: imtithal
+platform_name: IMTITHAL
+assistant_name: IMTITHAL Assistant
+default_language: ar
+supported_languages:
+  - ar
+  - en
+knowledge_namespace: imtithal
+allowed_modules:
+  - governance
+  - risk
+  - compliance
+  - audit
+terminology:
+  control_owner: Control Owner
+  evidence: Evidence
+fallback_message_en: >-
+  The available IMTITHAL documentation does not contain enough information to answer this question.
+fallback_message_ar: >-
+  لا تحتوي وثائق امتثال المتاحة على معلومات كافية للإجابة عن هذا السؤال.
+

@@ -1,0 +1,4 @@
+APTWatch internal-use prototype.
+
+Do not redistribute project source code, confidential documents, generated datasets, credentials, or project artifacts without written authorization from APTWatch.
+
