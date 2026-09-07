@@ -46,7 +46,7 @@ Build one reusable RAG engine that answers informational questions from approved
 
 ## Deferred optional features
 
-Hybrid search, reranking, OCR, voice, support-ticket creation, live platform APIs, agentic actions, local LLM deployment, and analytics dashboards are excluded until every minimum acceptance criterion passes.
+Hybrid search, reranking, OCR, voice, support-ticket creation, live platform APIs, agentic actions, and analytics dashboards are excluded until every minimum acceptance criterion passes. Local model deployment is now mandatory.
 
 ## Phase map
 

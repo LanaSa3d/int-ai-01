@@ -14,16 +14,16 @@ The foundation is complete and the first small RAG flow is now working:
 - supported questions return a citation and unsupported questions return a safe fallback;
 - eight automated tests verify startup, configuration isolation, answers, citations, and fallbacks.
 
-The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Supabase access control, document ingestion, Gemini embeddings, pgvector retrieval, and DeepSeek generation will replace the temporary pieces in later phases.
+The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
 ## Technology direction
 
 - Python 3.12
 - FastAPI and Pydantic
-- Supabase for PostgreSQL, authentication, storage, and pgvector
+- Local Supabase for PostgreSQL, authentication, storage, and pgvector
 - SQL migrations tracked with the Supabase CLI
-- Gemini `gemini-embedding-001` for multilingual embeddings
-- DeepSeek `deepseek-v4-flash` for grounded answers behind a small application interface
+- Ollama with `qwen3-embedding:0.6b` for multilingual embeddings
+- Ollama with `qwen3:8b` for grounded Arabic and English answers
 - Supabase Auth JWTs with trusted platform and tenant membership records
 - React for the later chat and administration interfaces
 - Docker Compose for local deployment
@@ -42,7 +42,7 @@ Supabase matches the intern's existing experience and keeps the prototype unders
 - Row Level Security provides a second protection layer around tenant-owned records.
 - SQL migrations keep every database change visible and explainable.
 
-React will use the public Supabase key only for authentication. The Supabase secret key, Gemini key, and DeepSeek key will remain on the FastAPI backend and will never be exposed in frontend code.
+React will use the local Supabase publishable key only for authentication. The Supabase secret key will remain on the FastAPI backend and will never be exposed in frontend code. Ollama runs locally and does not require an external AI API key.
 
 Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or customer documents require separate approval.
 
@@ -50,6 +50,7 @@ Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or custo
 
 - [Technology stack decision](docs/technology-stack.md)
 - [Project timeline](docs/project-timeline.md)
+- [Two-week local implementation plan](docs/two-week-implementation-plan.md)
 - [Presentation-ready timeline PDF](output/pdf/INT-AI-01_Project_Timeline.pdf)
 - [August 21 weekly meeting guide](output/pdf/INT-AI-01_Weekly_Meeting_Guide_2026-08-21.pdf)
 - [August 20 weekly progress review](docs/weekly-progress-2026-08-20.md)

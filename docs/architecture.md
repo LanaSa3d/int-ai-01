@@ -75,7 +75,7 @@ The application will define three replaceable interfaces:
 - `VectorRepository`: calls a Supabase PostgreSQL function that indexes and retrieves chunks with mandatory metadata filters.
 - `LanguageModelProvider`: generates an answer from supplied evidence without controlling authorization.
 
-The prototype will use Gemini `gemini-embedding-001` for multilingual embeddings, Supabase pgvector for filtered search, and DeepSeek `deepseek-v4-flash` for grounded answers. Automated tests will use deterministic mock providers, so tests do not spend API credits or send data to external services. These providers can be replaced later without changing authorization or retrieval logic.
+The prototype uses local Ollama models: `qwen3-embedding:0.6b` for multilingual embeddings and `qwen3:8b` for grounded answers. Local Supabase pgvector performs filtered search. Automated tests use deterministic mock responses and do not require a running model. These model choices can be replaced later without changing authorization or retrieval logic.
 
 ## Initial data model
 
@@ -89,7 +89,7 @@ Every document version and chunk carries platform and tenant scope. Shared docum
 
 Supabase is built on PostgreSQL and supports pgvector, so vector metadata remains close to authorization data and can be filtered in SQL before similarity results are returned. Supabase Auth, Storage, and Row Level Security reduce the amount of custom infrastructure while keeping the important logic visible in SQL and Python.
 
-For development, the project can use a hosted Supabase project. The schema is stored as version-controlled SQL migrations so it can later be reproduced with the local Supabase CLI or an approved self-hosted environment.
+For development, Supabase runs locally through the Supabase CLI and Docker. The schema is stored as version-controlled SQL migrations so the same database design can later be reproduced in an approved company environment.
 
 ### Backend and frontend key usage
 

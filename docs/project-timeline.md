@@ -41,8 +41,8 @@ gantt
 | 1 | Aug 10-16 | Requirements, architecture, platform configuration, FastAPI foundation, health endpoints, and initial tests | Project structure, architecture, separate IMTITHAL/EMDAD configurations, and test results | Complete |
 | 2 | Aug 17-23 | First small RAG flow: request/response models, query orchestrator, simple synthetic retrieval, citations, fallback, and tests | A question enters the API, finds a synthetic platform-specific passage, and returns a cited answer or safe fallback | In progress |
 | 3 | Aug 24-30 | Supabase schema, Auth context, platforms, tenants, roles, memberships, Row Level Security, and access tests | A user can access an allowed tenant while cross-tenant and wrong-platform access are blocked | Planned |
-| 4 | Aug 31-Sep 6 | Document upload, versioning, parsing, chunking, metadata, Gemini embeddings, pgvector, and filtered retrieval | Synthetic IMTITHAL and EMDAD documents are uploaded and searched without platform or tenant mixing | Planned |
-| 5 | Sep 7-13 | DeepSeek grounded generation, Arabic/English prompts, evidence threshold, citations, refusal, bounded follow-ups, and prompt-injection tests | Supported questions return cited answers; unsupported and wrong-platform questions safely refuse | Planned |
+| 4 | Aug 31-Sep 6 | Document upload, versioning, parsing, chunking, metadata, local Ollama embeddings, pgvector, and filtered retrieval | Synthetic IMTITHAL and EMDAD documents are uploaded and searched without platform or tenant mixing | Replanned |
+| 5 | Sep 7-13 | Local Ollama grounded generation, Arabic/English prompts, evidence threshold, citations, refusal, bounded follow-ups, and prompt-injection tests | Supported questions return cited answers; unsupported and wrong-platform questions safely refuse | In progress |
 | 6 | Sep 14-20 | Minimum React chat and administration pages, login, Arabic RTL layout, English layout, citations, upload, delete, and re-index | Reviewers use the browser interface for the required chat and document-management paths | Planned |
 | 7 | Sep 21-27 | Evaluation suite, security tests, redacted audit logs, Docker, final documentation, fixes, and protected review deployment | Complete acceptance demonstration and handover package | Planned |
 
@@ -52,7 +52,7 @@ gantt
 | --- | --- | --- |
 | Request and response models | Week 2 | Refined through Week 5 |
 | Query-flow orchestration | Week 2 | Connected to authenticated context in Week 3 |
-| Retrieval logic | Simple synthetic retrieval in Week 2 | Gemini embeddings and filtered pgvector retrieval in Week 4 |
+| Retrieval logic | Simple synthetic retrieval in Week 2 | Local Ollama embeddings and filtered pgvector retrieval |
 | Platform-specific citations and fallback | Week 2 | Evidence thresholds and final citation validation in Week 5 |
 | Authentication and authorization | Week 3 | Re-tested during Week 7 security testing |
 | Document ingestion and chunking | Week 4 | Re-index and deletion available through the Week 6 administration page |
@@ -68,7 +68,7 @@ This means the team can review the RAG behavior throughout development while sec
 ## Scope protection
 
 - Only synthetic IMTITHAL and EMDAD documents are used during development.
-- Gemini embeddings and DeepSeek answers remain behind small replaceable interfaces.
-- Automated tests use mock providers so they do not spend API credit or send data externally.
+- Local Ollama embeddings and answers remain behind a small replaceable class.
+- Automated tests use mock responses so they run quickly without loading the local models.
 - Optional OCR, voice, reranking, hybrid search, support tickets, live platform APIs, and agentic actions remain deferred.
 - September 28 to October 10 remains available for feedback or requested corrections rather than planned core development.

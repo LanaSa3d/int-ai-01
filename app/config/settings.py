@@ -14,9 +14,12 @@ class Settings(BaseSettings):
     env: str = "development"
     log_level: str = "INFO"
     platform_config_dir: Path = Path("configs/platforms")
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_chat_model: str = "qwen3:8b"
+    ollama_embedding_model: str = "qwen3-embedding:0.6b"
+    ollama_timeout_seconds: float = 120.0
 
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
-
