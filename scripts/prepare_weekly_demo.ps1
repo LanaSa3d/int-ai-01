@@ -38,6 +38,13 @@ $environmentText = $environmentText -replace '(?m)^APP_SUPABASE_PUBLISHABLE_KEY=
 $environmentText = $environmentText -replace '(?m)^APP_SUPABASE_SECRET_KEY=.*$', "APP_SUPABASE_SECRET_KEY=$($supabaseStatus.SECRET_KEY)"
 Set-Content -LiteralPath ".env" -Value $environmentText -Encoding utf8
 
+$frontendEnvironment = @"
+VITE_API_URL=http://127.0.0.1:8000/api/v1
+VITE_SUPABASE_URL=$($supabaseStatus.API_URL)
+VITE_SUPABASE_PUBLISHABLE_KEY=$($supabaseStatus.PUBLISHABLE_KEY)
+"@
+Set-Content -LiteralPath "frontend\.env.local" -Value $frontendEnvironment -Encoding utf8
+
 $demoEmail = "lana.demo.$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())@example.test"
 $demoPassword = "Demo-$([guid]::NewGuid().ToString('N').Substring(0, 12))!"
 $signupHeaders = @{ apikey = $supabaseStatus.PUBLISHABLE_KEY }
@@ -56,9 +63,6 @@ values ('$demoUserId', 'imtithal', '$tenantId', 'platform_user')
 on conflict (user_id, platform_id, tenant_id, role_id) do update set is_active = true;
 "@
 $sql | docker exec -i supabase_db_int-ai-01 psql -U postgres -d postgres | Out-Null
-
-$accessToken = $signup.access_token
-Set-Clipboard -Value $accessToken
 
 $apiReady = $false
 try {
@@ -89,13 +93,46 @@ if (-not $apiReady) {
     throw "FastAPI did not become ready. Run: .venv\Scripts\python.exe -m uvicorn app.main:app --reload"
 }
 
-Start-Process "http://127.0.0.1:8000/docs"
+$frontendReady = $false
+try {
+    Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:5173" -TimeoutSec 2 | Out-Null
+    $frontendReady = $true
+} catch {
+    $frontendReady = $false
+}
+
+if (-not $frontendReady) {
+    if (-not (Test-Path -LiteralPath "frontend\node_modules")) {
+        Push-Location "frontend"
+        try { npm install | Out-Host } finally { Pop-Location }
+    }
+    $npmPath = (Get-Command npm.cmd).Source
+    Start-Process -FilePath $npmPath -ArgumentList "run", "dev" -WorkingDirectory (Join-Path $projectRoot "frontend") -WindowStyle Hidden
+    for ($attempt = 0; $attempt -lt 20; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        try {
+            Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:5173" -TimeoutSec 2 | Out-Null
+            $frontendReady = $true
+            break
+        } catch {
+            $frontendReady = $false
+        }
+    }
+}
+
+if (-not $frontendReady) {
+    throw "The React interface did not become ready. Run: cd frontend; npm run dev"
+}
+
+Start-Process "http://127.0.0.1:5173"
 
 Write-Host ""
 Write-Host "The demonstration is ready." -ForegroundColor Green
-Write-Host "The temporary access token is copied to the clipboard."
-Write-Host "In Swagger, click Authorize and paste the token."
+Write-Host "Open: http://127.0.0.1:5173"
+Write-Host "Temporary email: $demoEmail"
+Write-Host "Temporary password: $demoPassword"
 Write-Host "Tenant A ID: $tenantId"
 Write-Host "Authorized platform: imtithal"
 Write-Host "Blocked platform: emdad"
+Write-Host "Swagger remains available at http://127.0.0.1:8000/docs if technical details are requested."
 Write-Host "No real or confidential data was created."

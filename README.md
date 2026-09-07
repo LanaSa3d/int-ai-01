@@ -18,6 +18,8 @@ The foundation is complete and the first small RAG flow is now working:
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
 - the chat endpoint blocks users who lack the requested platform or tenant membership.
 - two short, clearly labelled synthetic PDF guides provide safe IMTITHAL and EMDAD test content.
+- a minimal React interface supports local sign-in, trusted membership display, questions,
+  answers, citations, and controlled fallback messages.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -30,7 +32,7 @@ The temporary retrieval uses clear keyword matching so the query flow is easy to
 - Ollama with `qwen3-embedding:0.6b` for multilingual embeddings
 - Ollama with `qwen3:8b` for grounded Arabic and English answers
 - Supabase Auth JWTs with trusted platform and tenant membership records
-- React for the later chat and administration interfaces
+- React for the minimal chat interface and the later administration interface
 - Docker Compose for local deployment
 - Pytest, Ruff, and mypy for quality checks
 
@@ -86,6 +88,23 @@ uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/docs` for the generated API documentation.
+
+### Minimal React interface
+
+The first interface supports local sign-in, trusted membership selection, English or Arabic
+questions, answers, citations, and controlled fallback messages. It intentionally contains only
+one screen so the security and RAG flow remain easy to explain.
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Copy `frontend/.env.example` to `frontend/.env.local` and replace the local Supabase publishable
+key before starting it. The demonstration preparation script does this automatically.
+
+Open `http://127.0.0.1:5173`.
 
 The first RAG endpoint is:
 

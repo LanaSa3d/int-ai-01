@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.access import router as access_router
 from app.api.chat import router as chat_router
@@ -18,6 +19,13 @@ def create_app() -> FastAPI:
     )
     application.state.settings = settings
     application.state.platform_registry = platform_registry
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     application.include_router(health_router, prefix="/api/v1", tags=["service"])
     application.include_router(access_router, prefix="/api/v1", tags=["access"])
     application.include_router(chat_router, prefix="/api/v1", tags=["chat"])

@@ -1,0 +1,243 @@
+import { useMemo, useState } from "react";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api/v1";
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? "http://127.0.0.1:54321";
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "";
+
+const SAMPLE_QUESTIONS = {
+  imtithal: "How do I assign a control owner?",
+  emdad: "How do I create a supplier?",
+};
+
+function readableError(status, body) {
+  if (status === 401) return "The email, password, or access token is not valid.";
+  if (status === 403) return "This user does not have access to the selected platform and tenant.";
+  return body?.detail ?? body?.error_description ?? "The local service could not complete the request.";
+}
+
+export default function App() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [token, setToken] = useState("");
+  const [memberships, setMemberships] = useState([]);
+  const [membershipIndex, setMembershipIndex] = useState(0);
+  const [language, setLanguage] = useState("en");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const membership = memberships[membershipIndex];
+  const platformName = membership?.platform_id?.toUpperCase() ?? "";
+  const direction = language === "ar" ? "rtl" : "ltr";
+  const canSend = Boolean(token && membership && question.trim() && !busy);
+
+  const membershipOptions = useMemo(
+    () => memberships.map((item, index) => ({
+      index,
+      label: `${item.platform_id.toUpperCase()} · ${item.role_id}`,
+    })),
+    [memberships],
+  );
+
+  async function signIn(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setAnswer(null);
+    try {
+      if (!SUPABASE_KEY) throw new Error("The local Supabase publishable key is missing.");
+      const loginResponse = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+        body: JSON.stringify({ email, password }),
+      });
+      const loginBody = await loginResponse.json();
+      if (!loginResponse.ok) throw new Error(readableError(loginResponse.status, loginBody));
+
+      const contextResponse = await fetch(`${API_URL}/me/context`, {
+        headers: { Authorization: `Bearer ${loginBody.access_token}` },
+      });
+      const contextBody = await contextResponse.json();
+      if (!contextResponse.ok) throw new Error(readableError(contextResponse.status, contextBody));
+      if (!contextBody.memberships.length) throw new Error("This user has no active platform membership.");
+
+      setToken(loginBody.access_token);
+      setMemberships(contextBody.memberships);
+      setMembershipIndex(0);
+      setQuestion(SAMPLE_QUESTIONS[contextBody.memberships[0].platform_id] ?? "");
+    } catch (caughtError) {
+      setError(caughtError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function askQuestion(event) {
+    event.preventDefault();
+    if (!canSend) return;
+    setBusy(true);
+    setError("");
+    setAnswer(null);
+    try {
+      const response = await fetch(
+        `${API_URL}/platforms/${membership.platform_id}/chat/query`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            question: question.trim(),
+            language,
+            tenant_id: membership.tenant_id,
+          }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(readableError(response.status, body));
+      setAnswer(body);
+    } catch (caughtError) {
+      setError(caughtError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function selectMembership(index) {
+    const nextMembership = memberships[index];
+    setMembershipIndex(index);
+    setQuestion(SAMPLE_QUESTIONS[nextMembership.platform_id] ?? "");
+    setAnswer(null);
+    setError("");
+  }
+
+  function signOut() {
+    setToken("");
+    setMemberships([]);
+    setEmail("");
+    setPassword("");
+    setQuestion("");
+    setAnswer(null);
+    setError("");
+  }
+
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <div className="brand-mark">APTWATCH</div>
+        <div>
+          <p className="eyebrow">INT-AI-01</p>
+          <h1>Platform-Aware RAG Assistant</h1>
+        </div>
+        <span className="local-badge">Local prototype</span>
+      </header>
+
+      {!token ? (
+        <section className="login-layout">
+          <div className="intro">
+            <p className="eyebrow">Secure local access</p>
+            <h2>Ask questions using only the documents you are allowed to access.</h2>
+            <p>
+              Supabase verifies the user first. FastAPI then checks the platform,
+              tenant, and role before searching any evidence.
+            </p>
+          </div>
+          <form className="login-card" onSubmit={signIn}>
+            <h2>Sign in</h2>
+            <label>
+              Email
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            </label>
+            <label>
+              Password
+              <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            </label>
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in locally"}</button>
+            <small>Use only the temporary synthetic demonstration account.</small>
+          </form>
+        </section>
+      ) : (
+        <section className="workspace">
+          <aside className="context-panel">
+            <div>
+              <p className="eyebrow">Verified access</p>
+              <h2>{platformName} Assistant</h2>
+            </div>
+            <label>
+              Platform membership
+              <select value={membershipIndex} onChange={(event) => selectMembership(Number(event.target.value))}>
+                {membershipOptions.map((option) => (
+                  <option value={option.index} key={option.index}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            <dl>
+              <div><dt>Tenant</dt><dd>{membership.tenant_id}</dd></div>
+              <div><dt>Role</dt><dd>{membership.role_id}</dd></div>
+            </dl>
+            <button className="secondary-button" type="button" onClick={signOut}>Sign out</button>
+          </aside>
+
+          <div className="chat-panel">
+            <div className="chat-heading">
+              <div>
+                <p className="eyebrow">Approved evidence only</p>
+                <h2>Ask {platformName}</h2>
+              </div>
+              <label className="language-control">
+                Answer language
+                <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+                  <option value="en">English</option>
+                  <option value="ar">العربية</option>
+                </select>
+              </label>
+            </div>
+
+            <form className="question-form" onSubmit={askQuestion}>
+              <label htmlFor="question">Question</label>
+              <textarea
+                id="question"
+                dir={direction}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="Ask a question about the selected platform..."
+                rows="4"
+              />
+              <div className="form-actions">
+                <button type="button" className="text-button" onClick={() => setQuestion(SAMPLE_QUESTIONS[membership.platform_id] ?? "")}>
+                  Use sample question
+                </button>
+                <button type="submit" disabled={!canSend}>{busy ? "Checking documents..." : "Ask question"}</button>
+              </div>
+            </form>
+
+            {error && <p className="error-message" role="alert">{error}</p>}
+            {answer && (
+              <article className={`answer-card ${answer.fallback ? "fallback" : ""}`} dir={direction}>
+                <div className="answer-status">
+                  <span>{answer.fallback ? "Controlled fallback" : "Grounded response"}</span>
+                  <span>{answer.citations.length} citation{answer.citations.length === 1 ? "" : "s"}</span>
+                </div>
+                <p className="answer-text">{answer.answer}</p>
+                {answer.citations.length > 0 && (
+                  <div className="citations">
+                    <h3>Sources</h3>
+                    {answer.citations.map((citation) => (
+                      <div className="citation" key={`${citation.document_name}-${citation.page}-${citation.section}`}>
+                        <strong>{citation.document_name}</strong>
+                        <span>Version {citation.version} · Page {citation.page} · {citation.section}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+            )}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}

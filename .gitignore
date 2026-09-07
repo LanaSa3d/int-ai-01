@@ -14,8 +14,10 @@ build/
 .vscode/
 node_modules/
 frontend/dist/
+frontend/.env.local
 uploads/
 local_data/
 tmp/
 .codex-finalizer/
 ~$*.pptx
+output/presentation/INT-AI-01_Weekly_Progress_Interface_2026-09-07.pptx
