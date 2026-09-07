@@ -11,8 +11,8 @@ This plan keeps each step small. A step is only marked complete after its focuse
 | --- | --- | --- | --- |
 | 1 | Install and validate Ollama, `qwen3:8b`, and `qwen3-embedding:0.6b` | Local English, Arabic, and cross-language examples work without API keys | Complete |
 | 2 | Add the small Ollama connection and local settings | Python can call either local model through one explainable class | Complete |
-| 3 | Start local Supabase and create the first SQL migration | Platforms, tenants, roles, memberships, documents, versions, and chunks exist locally | Next |
-| 4 | Add trusted authentication and membership lookup | FastAPI gets platform, tenant, and role from trusted records rather than the question | Planned |
+| 3 | Start local Supabase and create the first SQL migration | Platforms, tenants, roles, memberships, documents, versions, and chunks exist locally | Complete |
+| 4 | Add trusted authentication and membership lookup | FastAPI gets platform, tenant, and role from trusted records rather than the question | Next |
 | 5 | Add basic access checks and focused tests | Wrong-platform and wrong-tenant access is blocked before retrieval | Planned |
 
 ## Week 2: Document ingestion and real retrieval

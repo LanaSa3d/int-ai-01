@@ -1,0 +1,47 @@
+# Local Database Design
+
+The database runs on this computer through Supabase and Docker. The SQL migration is the saved recipe that can rebuild the same tables again.
+
+## The seven tables
+
+| Table | Simple purpose |
+| --- | --- |
+| `platforms` | Lists the supported platforms, currently IMTITHAL and EMDAD. |
+| `tenants` | Represents separate customers or synthetic demonstration environments. |
+| `roles` | Lists the roles a user may have, such as platform administrator or platform user. |
+| `platform_memberships` | Connects an authenticated user to one platform, tenant, and role. This is trusted access information. |
+| `documents` | Stores a document's platform, tenant scope, module, title, and allowed roles. |
+| `document_versions` | Keeps each uploaded version, language, file type, storage path, and approval status. |
+| `document_chunks` | Stores small searchable pieces of an approved version, citation information, and a local embedding. |
+
+## How they connect
+
+```mermaid
+erDiagram
+    PLATFORMS ||--o{ PLATFORM_MEMBERSHIPS : grants
+    TENANTS ||--o{ PLATFORM_MEMBERSHIPS : contains
+    ROLES ||--o{ PLATFORM_MEMBERSHIPS : assigns
+    PLATFORMS ||--o{ DOCUMENTS : owns
+    TENANTS ||--o{ DOCUMENTS : scopes
+    DOCUMENTS ||--o{ DOCUMENT_VERSIONS : has
+    DOCUMENT_VERSIONS ||--o{ DOCUMENT_CHUNKS : splits_into
+```
+
+Example: if Lana is a platform user for Tenant A in IMTITHAL, her membership permits only documents whose platform is IMTITHAL, whose tenant is Tenant A or explicitly shared, and whose allowed roles include platform user.
+
+## Important security rules
+
+- Row Level Security is enabled on all seven exposed tables.
+- A user cannot provide a role or tenant in a question and gain access. Those values come from `platform_memberships`.
+- Shared documents use the explicit value `scope_type = 'shared'`; they are not accidentally treated as shared because data is missing.
+- Only document versions marked `approved` may expose chunks to a signed-in user.
+- The local embedding has exactly 1,024 values because that is what `qwen3-embedding:0.6b` produces.
+- No insert, update, or delete policy has been opened to browser users yet. Later administration operations will pass through checked FastAPI endpoints.
+
+## Files to know
+
+- `supabase/config.toml` contains the local Supabase service configuration.
+- `supabase/migrations/20260907091155_initial_schema.sql` creates the extension, tables, checks, indexes, and security policies.
+- `supabase/seed.sql` inserts only synthetic platform and prototype role names.
+
+The migration was applied, checked with the Supabase database linter, and rebuilt successfully using `npx supabase db reset`.

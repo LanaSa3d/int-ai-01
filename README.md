@@ -12,7 +12,9 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - a temporary RAG endpoint searches only synthetic passages from the selected platform;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- eight automated tests verify startup, configuration isolation, answers, citations, and fallbacks.
+- ten automated tests verify startup, configuration isolation, local model calls, answers, citations, and fallbacks;
+- local Ollama runs the selected chat and embedding models without external AI APIs;
+- local Supabase starts through Docker with the first protected database schema.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -51,6 +53,7 @@ Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or custo
 - [Technology stack decision](docs/technology-stack.md)
 - [Project timeline](docs/project-timeline.md)
 - [Two-week local implementation plan](docs/two-week-implementation-plan.md)
+- [Local database design](docs/database-design.md)
 - [Presentation-ready timeline PDF](output/pdf/INT-AI-01_Project_Timeline.pdf)
 - [August 21 weekly meeting guide](output/pdf/INT-AI-01_Weekly_Meeting_Guide_2026-08-21.pdf)
 - [August 20 weekly progress review](docs/weekly-progress-2026-08-20.md)
@@ -100,6 +103,15 @@ pytest
 ruff check .
 mypy app
 ```
+
+Start the local database services with:
+
+```powershell
+npx supabase start
+```
+
+Open the local Supabase dashboard at `http://127.0.0.1:54323`. Use `npx supabase stop`
+when the local services are no longer needed.
 
 ## Confidentiality
 
