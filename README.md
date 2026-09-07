@@ -17,6 +17,7 @@ The foundation is complete and the first small RAG flow is now working:
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
 - the chat endpoint blocks users who lack the requested platform or tenant membership.
+- two short, clearly labelled synthetic PDF guides provide safe IMTITHAL and EMDAD test content.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -49,6 +50,9 @@ Supabase matches the intern's existing experience and keeps the prototype unders
 React will use the local Supabase publishable key only for authentication. The Supabase secret key will remain on the FastAPI backend and will never be exposed in frontend code. Ollama runs locally and does not require an external AI API key.
 
 Only synthetic IMTITHAL and EMDAD documents will be used. Real APTWatch or customer documents require separate approval.
+
+The current sample PDFs are listed in [sample_data/README.md](sample_data/README.md). They
+are fictional prototype inputs and are not official product documentation.
 
 ## Project planning and weekly review
 

@@ -19,8 +19,8 @@ This plan keeps each step small. A step is only marked complete after its focuse
 
 | Step | Work | Review result | Status |
 | --- | --- | --- | --- |
-| 6 | Create one synthetic document for each platform | Safe sample knowledge exists for IMTITHAL and EMDAD | Next |
-| 7 | Extract text and split it into small chunks with citation metadata | Every chunk keeps document, version, page, section, platform, and tenant | Planned |
+| 6 | Create one synthetic document for each platform | Safe sample knowledge exists for IMTITHAL and EMDAD | Complete |
+| 7 | Extract text and split it into small chunks with citation metadata | Every chunk keeps document, version, page, section, platform, and tenant | Next |
 | 8 | Create local embeddings and save them in pgvector | All vectors are produced locally and stored with their access metadata | Planned |
 | 9 | Search with platform and tenant filters first | Arabic and English questions retrieve only authorized chunks | Planned |
 | 10 | Connect retrieved evidence to the local answer model | A supported question returns a grounded answer and citation; unsupported questions safely refuse | Planned |
