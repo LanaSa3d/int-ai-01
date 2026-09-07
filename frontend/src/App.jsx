@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api/v1";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -12,7 +12,7 @@ const SAMPLE_QUESTIONS = {
 function readableError(status, body) {
   if (status === 401) return "The email, password, or access token is not valid.";
   if (status === 403) return "This user does not have access to the selected platform and tenant.";
-  return body?.detail ?? body?.error_description ?? "The local service could not complete the request.";
+  return body?.detail ?? body?.error_description ?? "The service could not complete the request.";
 }
 
 export default function App() {
@@ -26,6 +26,28 @@ export default function App() {
   const [answer, setAnswer] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoAccounts, setDemoAccounts] = useState([]);
+  const [selectedDemoPlatform, setSelectedDemoPlatform] = useState("imtithal");
+
+  useEffect(() => {
+    async function loadDemoAccounts() {
+      try {
+        const response = await fetch("/demo-accounts.json", { cache: "no-store" });
+        if (!response.ok) return;
+        const accounts = await response.json();
+        setDemoAccounts(accounts);
+        const firstAccount = accounts.find((account) => account.platform_id === "imtithal") ?? accounts[0];
+        if (firstAccount) {
+          setSelectedDemoPlatform(firstAccount.platform_id);
+          setEmail(firstAccount.email);
+          setPassword(firstAccount.password);
+        }
+      } catch {
+        // The form remains usable if the temporary account file has not been generated yet.
+      }
+    }
+    loadDemoAccounts();
+  }, []);
 
   const membership = memberships[membershipIndex];
   const platformName = membership?.platform_id?.toUpperCase() ?? "";
@@ -116,10 +138,20 @@ export default function App() {
   function signOut() {
     setToken("");
     setMemberships([]);
-    setEmail("");
-    setPassword("");
+    const selectedAccount = demoAccounts.find((account) => account.platform_id === selectedDemoPlatform);
+    setEmail(selectedAccount?.email ?? "");
+    setPassword(selectedAccount?.password ?? "");
     setQuestion("");
     setAnswer(null);
+    setError("");
+  }
+
+  function selectDemoAccount(platformId) {
+    const account = demoAccounts.find((item) => item.platform_id === platformId);
+    if (!account) return;
+    setSelectedDemoPlatform(platformId);
+    setEmail(account.email);
+    setPassword(account.password);
     setError("");
   }
 
@@ -131,21 +163,36 @@ export default function App() {
           <p className="eyebrow">INT-AI-01</p>
           <h1>Platform-Aware RAG Assistant</h1>
         </div>
-        <span className="local-badge">Local prototype</span>
+        <span className="demo-badge">Synthetic demo</span>
       </header>
 
       {!token ? (
         <section className="login-layout">
           <div className="intro">
-            <p className="eyebrow">Secure local access</p>
-            <h2>Ask questions using only the documents you are allowed to access.</h2>
+            <p className="eyebrow">Temporary demonstration access</p>
+            <h2>RAG APT-WATCH Chatbot</h2>
             <p>
               Supabase verifies the user first. FastAPI then checks the platform,
               tenant, and role before searching any evidence.
             </p>
           </div>
           <form className="login-card" onSubmit={signIn}>
-            <h2>Sign in</h2>
+            <p className="eyebrow">Choose a platform</p>
+            <h2>Temporary demo account</h2>
+            {demoAccounts.length > 0 && (
+              <div className="account-switcher" aria-label="Temporary demonstration account">
+                {demoAccounts.map((account) => (
+                  <button
+                    className={selectedDemoPlatform === account.platform_id ? "account-option active" : "account-option"}
+                    key={account.platform_id}
+                    type="button"
+                    onClick={() => selectDemoAccount(account.platform_id)}
+                  >
+                    {account.platform_id.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            )}
             <label>
               Email
               <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
@@ -155,8 +202,8 @@ export default function App() {
               <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
             </label>
             {error && <p className="error-message" role="alert">{error}</p>}
-            <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in locally"}</button>
-            <small>Use only the temporary synthetic demonstration account.</small>
+            <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+            <small>The account is temporary and uses synthetic demonstration data only.</small>
           </form>
         </section>
       ) : (

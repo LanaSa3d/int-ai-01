@@ -36,33 +36,60 @@ $environmentText = Get-Content -LiteralPath ".env" -Raw
 $environmentText = $environmentText -replace '(?m)^APP_SUPABASE_URL=.*$', "APP_SUPABASE_URL=$($supabaseStatus.API_URL)"
 $environmentText = $environmentText -replace '(?m)^APP_SUPABASE_PUBLISHABLE_KEY=.*$', "APP_SUPABASE_PUBLISHABLE_KEY=$($supabaseStatus.PUBLISHABLE_KEY)"
 $environmentText = $environmentText -replace '(?m)^APP_SUPABASE_SECRET_KEY=.*$', "APP_SUPABASE_SECRET_KEY=$($supabaseStatus.SECRET_KEY)"
-Set-Content -LiteralPath ".env" -Value $environmentText -Encoding utf8
+[System.IO.File]::WriteAllText((Join-Path $projectRoot ".env"), $environmentText, [System.Text.UTF8Encoding]::new($false))
+
+$tenantId = "22222222-2222-2222-2222-222222222222"
+$demoTimestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+$signupHeaders = @{ apikey = $supabaseStatus.PUBLISHABLE_KEY }
+
+function New-DemoAccount {
+    param(
+        [Parameter(Mandatory)] [string] $PlatformId
+    )
+
+    $email = "lana.$PlatformId.demo.$demoTimestamp@example.test"
+    $password = "Demo-$([guid]::NewGuid().ToString('N').Substring(0, 12))!"
+    $signupBody = @{ email = $email; password = $password } | ConvertTo-Json
+    $signup = Invoke-RestMethod -Method Post -Uri "$($supabaseStatus.API_URL)/auth/v1/signup" -Headers $signupHeaders -ContentType "application/json" -Body $signupBody
+
+    return [pscustomobject]@{
+        Email = $email
+        Password = $password
+        UserId = [guid]::Parse($signup.user.id).ToString()
+        AccessToken = $signup.access_token
+        PlatformId = $PlatformId
+    }
+}
+
+$imtithalAccount = New-DemoAccount -PlatformId "imtithal"
+$emdadAccount = New-DemoAccount -PlatformId "emdad"
 
 $frontendEnvironment = @"
 VITE_API_URL=http://127.0.0.1:8000/api/v1
 VITE_SUPABASE_URL=$($supabaseStatus.API_URL)
 VITE_SUPABASE_PUBLISHABLE_KEY=$($supabaseStatus.PUBLISHABLE_KEY)
 "@
-Set-Content -LiteralPath "frontend\.env.local" -Value $frontendEnvironment -Encoding utf8
+[System.IO.File]::WriteAllText((Join-Path $projectRoot "frontend\.env.local"), $frontendEnvironment, [System.Text.UTF8Encoding]::new($false))
 
-$demoEmail = "lana.demo.$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())@example.test"
-$demoPassword = "Demo-$([guid]::NewGuid().ToString('N').Substring(0, 12))!"
-$signupHeaders = @{ apikey = $supabaseStatus.PUBLISHABLE_KEY }
-$signupBody = @{ email = $demoEmail; password = $demoPassword } | ConvertTo-Json
-$signup = Invoke-RestMethod -Method Post -Uri "$($supabaseStatus.API_URL)/auth/v1/signup" -Headers $signupHeaders -ContentType "application/json" -Body $signupBody
+$demoAccounts = @(
+    @{ platform_id = "imtithal"; email = $imtithalAccount.Email; password = $imtithalAccount.Password },
+    @{ platform_id = "emdad"; email = $emdadAccount.Email; password = $emdadAccount.Password }
+) | ConvertTo-Json
+[System.IO.File]::WriteAllText((Join-Path $projectRoot "frontend\public\demo-accounts.json"), $demoAccounts, [System.Text.UTF8Encoding]::new($false))
 
-$demoUserId = [guid]::Parse($signup.user.id).ToString()
-$tenantId = "22222222-2222-2222-2222-222222222222"
 $sql = @"
 insert into public.tenants (id, name)
 values ('$tenantId', 'Synthetic Tenant A')
 on conflict (id) do update set name = excluded.name;
 
 insert into public.platform_memberships (user_id, platform_id, tenant_id, role_id)
-values ('$demoUserId', 'imtithal', '$tenantId', 'platform_user')
+values
+    ('$($imtithalAccount.UserId)', 'imtithal', '$tenantId', 'platform_user'),
+    ('$($emdadAccount.UserId)', 'emdad', '$tenantId', 'platform_user')
 on conflict (user_id, platform_id, tenant_id, role_id) do update set is_active = true;
 "@
 $sql | docker exec -i supabase_db_int-ai-01 psql -U postgres -d postgres | Out-Null
+Set-Clipboard -Value $imtithalAccount.AccessToken
 
 $apiReady = $false
 try {
@@ -129,10 +156,18 @@ Start-Process "http://127.0.0.1:5173"
 Write-Host ""
 Write-Host "The demonstration is ready." -ForegroundColor Green
 Write-Host "Open: http://127.0.0.1:5173"
-Write-Host "Temporary email: $demoEmail"
-Write-Host "Temporary password: $demoPassword"
-Write-Host "Tenant A ID: $tenantId"
-Write-Host "Authorized platform: imtithal"
-Write-Host "Blocked platform: emdad"
+Write-Host ""
+Write-Host "IMTITHAL demonstration account" -ForegroundColor Cyan
+Write-Host "  Email: $($imtithalAccount.Email)"
+Write-Host "  Password: $($imtithalAccount.Password)"
+Write-Host "  Membership: IMTITHAL only"
+Write-Host ""
+Write-Host "EMDAD demonstration account" -ForegroundColor Cyan
+Write-Host "  Email: $($emdadAccount.Email)"
+Write-Host "  Password: $($emdadAccount.Password)"
+Write-Host "  Membership: EMDAD only"
+Write-Host ""
+Write-Host "Shared synthetic tenant: $tenantId"
+Write-Host "The IMTITHAL access token is copied for the optional Swagger 403 demonstration."
 Write-Host "Swagger remains available at http://127.0.0.1:8000/docs if technical details are requested."
 Write-Host "No real or confidential data was created."

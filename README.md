@@ -104,6 +104,10 @@ npm run dev
 Copy `frontend/.env.example` to `frontend/.env.local` and replace the local Supabase publishable
 key before starting it. The demonstration preparation script does this automatically.
 
+For a review meeting, `scripts/prepare_weekly_demo.ps1` creates two temporary synthetic users:
+one with IMTITHAL-only membership and one with EMDAD-only membership. Their generated passwords
+are printed in the terminal and are never saved in the repository.
+
 Open `http://127.0.0.1:5173`.
 
 The first RAG endpoint is:
