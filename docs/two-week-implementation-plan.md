@@ -13,13 +13,13 @@ This plan keeps each step small. A step is only marked complete after its focuse
 | 2 | Add the small Ollama connection and local settings | Python can call either local model through one explainable class | Complete |
 | 3 | Start local Supabase and create the first SQL migration | Platforms, tenants, roles, memberships, documents, versions, and chunks exist locally | Complete |
 | 4 | Add trusted authentication and membership lookup | FastAPI gets platform, tenant, and role from trusted records rather than the question | Complete |
-| 5 | Add basic access checks and focused tests | Wrong-platform and wrong-tenant access is blocked before retrieval | Next |
+| 5 | Add basic access checks and focused tests | Wrong-platform and wrong-tenant access is blocked before retrieval | Complete |
 
 ## Week 2: Document ingestion and real retrieval
 
 | Step | Work | Review result | Status |
 | --- | --- | --- | --- |
-| 6 | Create one synthetic document for each platform | Safe sample knowledge exists for IMTITHAL and EMDAD | Planned |
+| 6 | Create one synthetic document for each platform | Safe sample knowledge exists for IMTITHAL and EMDAD | Next |
 | 7 | Extract text and split it into small chunks with citation metadata | Every chunk keeps document, version, page, section, platform, and tenant | Planned |
 | 8 | Create local embeddings and save them in pgvector | All vectors are produced locally and stored with their access metadata | Planned |
 | 9 | Search with platform and tenant filters first | Arabic and English questions retrieve only authorized chunks | Planned |

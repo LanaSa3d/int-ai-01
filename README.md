@@ -12,10 +12,11 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - a temporary RAG endpoint searches only synthetic passages from the selected platform;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- fourteen automated tests verify startup, configuration isolation, authentication, local model calls, answers, citations, and fallbacks;
+- seventeen automated tests verify startup, configuration isolation, authentication, access control, local model calls, answers, citations, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
+- the chat endpoint blocks users who lack the requested platform or tenant membership.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -103,9 +104,14 @@ Example request body:
 ```json
 {
   "question": "How do I assign a control owner?",
-  "language": "en"
+  "language": "en",
+  "tenant_id": "22222222-2222-2222-2222-222222222222"
 }
 ```
+
+The chat request also requires `Authorization: Bearer <Supabase access token>`. The tenant ID
+selects one of the user's tenants; it cannot create access because FastAPI verifies it against
+the user's trusted membership before retrieval.
 
 Run the checks with:
 

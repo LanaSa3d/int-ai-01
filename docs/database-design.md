@@ -57,3 +57,11 @@ The migration was applied, checked with the Supabase database linter, and rebuil
 5. FastAPI returns the verified user ID and trusted platform, tenant, and role values.
 
 This endpoint was checked with a temporary synthetic user and IMTITHAL membership. The temporary data was removed after the successful check.
+
+## Chat access enforcement
+
+The chat request contains a platform in the URL and a tenant ID in its body. These values only select a context; they do not grant permission.
+
+Before document retrieval, FastAPI checks for an exact active membership with both values. A user who has IMTITHAL access for Tenant A therefore cannot use the same token to query EMDAD or Tenant B. The server returns `403 Forbidden` before any passage is searched.
+
+The live local check produced `200 OK` for an authorized IMTITHAL request, `403 Forbidden` for the wrong platform, and `403 Forbidden` for the wrong tenant. An EMDAD question sent through an authorized IMTITHAL context produced the platform-specific controlled fallback rather than an EMDAD answer.

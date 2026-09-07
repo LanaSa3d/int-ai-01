@@ -1,8 +1,9 @@
 from dataclasses import dataclass
+from typing import Annotated
 from uuid import UUID
 
 import httpx
-from fastapi import HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth.supabase_access import Membership, SupabaseAccessClient
@@ -19,10 +20,11 @@ class TrustedUserContext:
 
 async def get_trusted_user_context(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = None,
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
 ) -> TrustedUserContext:
-    if credentials is None:
-        credentials = await bearer_scheme(request)
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -57,4 +59,19 @@ async def get_trusted_user_context(
         user_id=user_id,
         access_token=credentials.credentials,
         memberships=tuple(memberships),
+    )
+
+
+def require_membership(
+    context: TrustedUserContext,
+    platform_id: str,
+    tenant_id: UUID,
+) -> Membership:
+    for membership in context.memberships:
+        if membership.platform_id == platform_id and membership.tenant_id == tenant_id:
+            return membership
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You do not have access to this platform and tenant.",
     )
