@@ -12,12 +12,13 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - a temporary RAG endpoint searches only synthetic passages from the selected platform;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- seventeen automated tests verify startup, configuration isolation, authentication, access control, local model calls, answers, citations, and fallbacks;
+- twenty-two automated tests verify startup, configuration isolation, authentication, access control, local model calls, chunking, settings, answers, citations, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
 - the chat endpoint blocks users who lack the requested platform or tenant membership.
 - two short, clearly labelled synthetic PDF guides provide safe IMTITHAL and EMDAD test content.
+- a first word-based chunking utility uses 700-word chunks with 100-word overlap while preserving page and section metadata;
 - a minimal React interface supports local sign-in, trusted membership display, questions,
   answers, citations, and controlled fallback messages.
 
