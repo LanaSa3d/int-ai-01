@@ -15,6 +15,7 @@ The foundation is complete and the first small RAG flow is now working:
 - ten automated tests verify startup, configuration isolation, local model calls, answers, citations, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
+- FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -86,6 +87,16 @@ The first RAG endpoint is:
 ```text
 POST /api/v1/platforms/{platform_id}/chat/query
 ```
+
+The protected access-context endpoint is:
+
+```text
+GET /api/v1/me/context
+```
+
+It requires `Authorization: Bearer <Supabase access token>` and returns the user's trusted
+platform, tenant, and role memberships. The chatbot will use this context instead of trusting
+tenant or role claims written inside a question.
 
 Example request body:
 

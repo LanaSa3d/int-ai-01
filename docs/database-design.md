@@ -45,3 +45,15 @@ Example: if Lana is a platform user for Tenant A in IMTITHAL, her membership per
 - `supabase/seed.sql` inserts only synthetic platform and prototype role names.
 
 The migration was applied, checked with the Supabase database linter, and rebuilt successfully using `npx supabase db reset`.
+
+## Trusted context endpoint
+
+`GET /api/v1/me/context` demonstrates the first authenticated backend flow:
+
+1. The user sends a Supabase access token.
+2. FastAPI asks local Supabase Auth to verify it.
+3. FastAPI uses the same token to request active memberships.
+4. Row Level Security ensures the request can read only that user's memberships.
+5. FastAPI returns the verified user ID and trusted platform, tenant, and role values.
+
+This endpoint was checked with a temporary synthetic user and IMTITHAL membership. The temporary data was removed after the successful check.
