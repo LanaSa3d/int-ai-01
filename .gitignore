@@ -16,4 +16,5 @@ node_modules/
 frontend/dist/
 uploads/
 local_data/
-
+tmp/
+.codex-finalizer/
