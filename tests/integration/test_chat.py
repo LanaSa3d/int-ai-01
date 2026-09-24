@@ -22,6 +22,14 @@ class FakeOllamaClient:
     async def create_embeddings(self, _texts: list[str]) -> list[list[float]]:
         return [[0.01] * 1024]
 
+    async def generate_answer(self, _system_prompt: str, _user_prompt: str) -> str:
+        return "Generated answer supported by the retrieved evidence."
+
+
+class RefusingOllamaClient(FakeOllamaClient):
+    async def generate_answer(self, _system_prompt: str, _user_prompt: str) -> str:
+        return "INSUFFICIENT_EVIDENCE"
+
 
 class FakeVectorRetriever:
     def __init__(self, results: list[RetrievedChunk]) -> None:
@@ -53,6 +61,7 @@ def send_authorized_question(
     platform_id: str,
     question: str,
     results: list[RetrievedChunk] | None = None,
+    ollama_dependency: object = FakeOllamaClient,
     memberships: Sequence[Membership] | None = None,
     tenant_id: UUID = TENANT_A_ID,
 ) -> Response:
@@ -69,7 +78,7 @@ def send_authorized_question(
         )
 
     app.dependency_overrides[get_trusted_user_context] = trusted_context
-    app.dependency_overrides[get_ollama_client] = FakeOllamaClient
+    app.dependency_overrides[get_ollama_client] = ollama_dependency
     app.dependency_overrides[get_vector_retriever] = lambda: FakeVectorRetriever(results or [])
     try:
         return client.post(
@@ -95,7 +104,7 @@ def test_imtithal_question_returns_retrieved_evidence_and_citation() -> None:
     assert response.status_code == 200
     response_body = response.json()
     assert response_body["fallback"] is False
-    assert response_body["answer"] == IMTITHAL_RESULT.content
+    assert response_body["answer"] == "Generated answer supported by the retrieved evidence."
     assert response_body["citations"] == [
         {
             "document_name": "Synthetic IMTITHAL Controls Guide",
@@ -146,6 +155,19 @@ def test_low_similarity_result_returns_safe_fallback() -> None:
         "emdad",
         "What is the company vacation policy?",
         results=[low_similarity_result],
+    )
+
+    assert response.status_code == 200
+    assert response.json()["fallback"] is True
+    assert response.json()["citations"] == []
+
+
+def test_model_insufficient_marker_becomes_controlled_fallback() -> None:
+    response = send_authorized_question(
+        "imtithal",
+        "How do I assign a control owner?",
+        results=[IMTITHAL_RESULT],
+        ollama_dependency=RefusingOllamaClient,
     )
 
     assert response.status_code == 200

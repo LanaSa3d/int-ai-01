@@ -12,7 +12,7 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - the chat endpoint performs real pgvector search over authorized synthetic documents;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- thirty-five automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, filtered vector retrieval, document storage, settings, citations, and fallbacks;
+- thirty-nine automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, filtered vector retrieval, grounded generation, document storage, settings, citations, injection controls, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
@@ -25,10 +25,10 @@ The foundation is complete and the first small RAG flow is now working:
   administrator role, stores each source file privately, and saves its version, chunks, and
   local embeddings.
 
-The real retrieval path is now local: Ollama embeds the question and Supabase pgvector searches only
-approved chunks authorized for the signed-in platform, tenant, and role. The current response shows
-the best retrieved evidence directly. Local answer generation will replace that temporary response
-format in the next phase.
+The full first RAG path is now local: Ollama embeds the question, Supabase pgvector searches only
+approved chunks authorized for the signed-in platform, tenant, and role, and `qwen3:8b` writes a
+grounded Arabic or English answer from the strongest evidence. FastAPI attaches verified citations
+and returns the platform fallback when retrieval or the model reports insufficient evidence.
 
 ## Technology direction
 

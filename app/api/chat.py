@@ -5,6 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.ai.dependencies import get_ollama_client
 from app.ai.ollama import OllamaClient
+from app.ai.prompts import (
+    GROUNDING_SYSTEM_PROMPT,
+    INSUFFICIENT_EVIDENCE,
+    build_grounded_user_prompt,
+)
 from app.auth.dependencies import (
     TrustedUserContext,
     get_trusted_user_context,
@@ -15,6 +20,8 @@ from app.rag.vector_retriever import SupabaseVectorRetriever, format_retrieval_q
 
 router = APIRouter()
 EMBEDDING_DIMENSIONS = 1024
+MAX_EVIDENCE_CHUNKS = 3
+SIMILARITY_MARGIN = 0.12
 
 
 def get_vector_retriever(request: Request) -> SupabaseVectorRetriever:
@@ -71,12 +78,8 @@ async def query_chat(
             detail="The local retrieval service could not process the question.",
         ) from error
 
-    relevant_results = [
-        result
-        for result in results
-        if result.similarity >= request.app.state.settings.retrieval_min_similarity
-    ]
-    if not relevant_results:
+    minimum_similarity = request.app.state.settings.retrieval_min_similarity
+    if not results or results[0].similarity < minimum_similarity:
         fallback_message = (
             platform.fallback_message_ar
             if chat_question.language == "ar"
@@ -84,7 +87,14 @@ async def query_chat(
         )
         return ChatAnswer(answer=fallback_message, citations=[], fallback=True)
 
-    best_result = relevant_results[0]
+    evidence_cutoff = max(
+        minimum_similarity,
+        results[0].similarity - SIMILARITY_MARGIN,
+    )
+    relevant_results = [
+        result for result in results if result.similarity >= evidence_cutoff
+    ][:MAX_EVIDENCE_CHUNKS]
+
     citations = [
         Citation(
             document_name=result.document_name,
@@ -94,8 +104,28 @@ async def query_chat(
         )
         for result in relevant_results
     ]
-    return ChatAnswer(
-        answer=best_result.content,
-        citations=citations,
-        fallback=False,
-    )
+    try:
+        generated_answer = await ollama_client.generate_answer(
+            GROUNDING_SYSTEM_PROMPT,
+            build_grounded_user_prompt(
+                question=chat_question.question,
+                language=chat_question.language,
+                platform=platform,
+                evidence=relevant_results,
+            ),
+        )
+    except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The local answer model could not process the evidence.",
+        ) from error
+
+    if INSUFFICIENT_EVIDENCE in generated_answer.upper():
+        fallback_message = (
+            platform.fallback_message_ar
+            if chat_question.language == "ar"
+            else platform.fallback_message_en
+        )
+        return ChatAnswer(answer=fallback_message, citations=[], fallback=True)
+
+    return ChatAnswer(answer=generated_answer, citations=citations, fallback=False)

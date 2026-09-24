@@ -29,7 +29,7 @@ class OllamaClient:
             ],
             "stream": False,
             "think": False,
-            "options": {"temperature": 0},
+            "options": {"temperature": 0, "num_predict": 180},
         }
         data = await self._post("/api/chat", payload)
         message = data.get("message")
@@ -47,7 +47,11 @@ class OllamaClient:
 
         data = await self._post(
             "/api/embed",
-            {"model": self.embedding_model, "input": list(texts)},
+            {
+                "model": self.embedding_model,
+                "input": list(texts),
+                "keep_alive": 0,
+            },
         )
         embeddings = data.get("embeddings")
         if not isinstance(embeddings, list):

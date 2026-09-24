@@ -23,7 +23,7 @@ This plan keeps each step small. A step is only marked complete after its focuse
 | 7 | Extract text and split it into small chunks with citation metadata | A live local upload stored 1 private PDF, 1 document, 1 version, and 3 page-aware chunks | Complete |
 | 8 | Create local embeddings and save them in pgvector | A live upload stored 3 of 3 chunk vectors, each with 1,024 values | Complete |
 | 9 | Search with platform and tenant filters first | English and Arabic questions retrieve authorized chunks; an EMDAD-only token returned 0 IMTITHAL rows | Complete |
-| 10 | Connect retrieved evidence to the local answer model | A supported question returns a grounded answer and citation; unsupported questions safely refuse | Planned |
+| 10 | Connect retrieved evidence to the local answer model | Live English and Arabic answers used one precise citation; an injection-style question safely fell back | Complete |
 
 ## Not included in these two weeks
 
@@ -38,6 +38,7 @@ evaluation suite, final Docker setup, and optional features remain outside this 
 - `qwen3-embedding:0.6b` produced 1,024-value vectors.
 - In a small cross-language check, the correct English passage scored higher than an unrelated passage for an Arabic question, and the correct Arabic passage scored higher for an English question.
 
-The ingestion and retrieval path is now proven locally. English and Arabic EMDAD questions selected
-the supplier section, unrelated questions safely fell back, and direct cross-platform retrieval
-returned no rows. Grounded answer generation remains the next step.
+The complete first local RAG path is now proven. English and Arabic EMDAD questions produced
+grounded answers from the supplier section, unrelated questions safely fell back, direct
+cross-platform retrieval returned no rows, and an injection-style question did not override the
+grounding rules.
