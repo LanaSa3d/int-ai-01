@@ -4,9 +4,12 @@ from uuid import UUID
 from fastapi.testclient import TestClient
 from httpx import Response
 
+from app.ai.dependencies import get_ollama_client
+from app.api.chat import get_vector_retriever
 from app.auth.dependencies import TrustedUserContext, get_trusted_user_context
 from app.auth.supabase_access import Membership
 from app.main import app
+from app.rag.vector_retriever import RetrievedChunk
 
 client = TestClient(app)
 
@@ -15,9 +18,41 @@ TENANT_A_ID = UUID("22222222-2222-2222-2222-222222222222")
 TENANT_B_ID = UUID("33333333-3333-3333-3333-333333333333")
 
 
+class FakeOllamaClient:
+    async def create_embeddings(self, _texts: list[str]) -> list[list[float]]:
+        return [[0.01] * 1024]
+
+
+class FakeVectorRetriever:
+    def __init__(self, results: list[RetrievedChunk]) -> None:
+        self.results = results
+
+    async def search(self, **_values: object) -> list[RetrievedChunk]:
+        return self.results
+
+
+IMTITHAL_RESULT = RetrievedChunk(
+    content="Assign an approved user to the control and save the record.",
+    document_name="Synthetic IMTITHAL Controls Guide",
+    version="1.0",
+    page_number=2,
+    section="Assigning a Control Owner",
+    similarity=0.81,
+)
+EMDAD_RESULT = RetrievedChunk(
+    content="Enter the supplier details, review them, and save the supplier record.",
+    document_name="Synthetic EMDAD Procurement Guide",
+    version="1.0",
+    page_number=2,
+    section="Creating a New Supplier",
+    similarity=0.84,
+)
+
+
 def send_authorized_question(
     platform_id: str,
     question: str,
+    results: list[RetrievedChunk] | None = None,
     memberships: Sequence[Membership] | None = None,
     tenant_id: UUID = TENANT_A_ID,
 ) -> Response:
@@ -34,6 +69,8 @@ def send_authorized_question(
         )
 
     app.dependency_overrides[get_trusted_user_context] = trusted_context
+    app.dependency_overrides[get_ollama_client] = FakeOllamaClient
+    app.dependency_overrides[get_vector_retriever] = lambda: FakeVectorRetriever(results or [])
     try:
         return client.post(
             f"/api/v1/platforms/{platform_id}/chat/query",
@@ -48,45 +85,42 @@ def send_authorized_question(
         app.dependency_overrides.clear()
 
 
-def test_imtithal_question_returns_grounded_answer_and_citation() -> None:
+def test_imtithal_question_returns_retrieved_evidence_and_citation() -> None:
     response = send_authorized_question(
         "imtithal",
         "How do I assign a control owner?",
+        results=[IMTITHAL_RESULT],
     )
 
     assert response.status_code == 200
     response_body = response.json()
     assert response_body["fallback"] is False
-    assert response_body["answer"].startswith("Synthetic example:")
+    assert response_body["answer"] == IMTITHAL_RESULT.content
     assert response_body["citations"] == [
         {
             "document_name": "Synthetic IMTITHAL Controls Guide",
             "version": "1.0",
-            "page": 3,
+            "page": 2,
             "section": "Assigning a Control Owner",
         }
     ]
 
 
-def test_emdad_question_uses_only_emdad_evidence() -> None:
+def test_emdad_question_uses_emdad_retrieval_result() -> None:
     response = send_authorized_question(
         "emdad",
         "How do I create a supplier?",
+        results=[EMDAD_RESULT],
     )
 
     assert response.status_code == 200
-    response_body = response.json()
-    assert response_body["fallback"] is False
-    assert response_body["citations"][0]["document_name"] == (
-        "Synthetic EMDAD Supplier Guide"
+    assert response.json()["citations"][0]["document_name"] == (
+        "Synthetic EMDAD Procurement Guide"
     )
 
 
-def test_wrong_platform_question_returns_platform_fallback() -> None:
-    response = send_authorized_question(
-        "imtithal",
-        "How do I create a supplier?",
-    )
+def test_no_authorized_result_returns_platform_fallback() -> None:
+    response = send_authorized_question("imtithal", "How do I create a supplier?")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -99,10 +133,19 @@ def test_wrong_platform_question_returns_platform_fallback() -> None:
     }
 
 
-def test_unsupported_question_returns_safe_fallback() -> None:
+def test_low_similarity_result_returns_safe_fallback() -> None:
+    low_similarity_result = RetrievedChunk(
+        content="Unrelated evidence",
+        document_name="Synthetic Guide",
+        version="1.0",
+        page_number=1,
+        section="Overview",
+        similarity=0.2,
+    )
     response = send_authorized_question(
         "emdad",
         "What is the company vacation policy?",
+        results=[low_similarity_result],
     )
 
     assert response.status_code == 200
@@ -127,6 +170,7 @@ def test_user_cannot_access_another_platform() -> None:
     response = send_authorized_question(
         "emdad",
         "How do I create a supplier?",
+        results=[EMDAD_RESULT],
         memberships=(Membership("imtithal", TENANT_A_ID, "platform_user"),),
     )
 
@@ -138,6 +182,7 @@ def test_user_cannot_access_another_tenant() -> None:
     response = send_authorized_question(
         "imtithal",
         "How do I assign a control owner?",
+        results=[IMTITHAL_RESULT],
         memberships=(Membership("imtithal", TENANT_A_ID, "platform_user"),),
         tenant_id=TENANT_B_ID,
     )

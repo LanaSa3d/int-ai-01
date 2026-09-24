@@ -63,7 +63,7 @@ sequenceDiagram
 
 The request body may specify the question, active module, answer language, and conversation identifier. It may not select its own user identity or grant itself platform, tenant, or role access. The user identity comes from a verified Supabase access token. Platform, tenant, and role access are then loaded from persisted membership records.
 
-The vector search is implemented as a PostgreSQL function called through Supabase. It includes mandatory platform, tenant, role, module, language, and version filters before similarity ranking. Retrieving broadly and filtering afterward is prohibited because unauthorized text would already have crossed the trust boundary.
+The vector search is implemented as a PostgreSQL function called through Supabase. It includes mandatory platform, tenant, role, optional module, and approved-version filters before similarity ranking. Document language is not used as a hard filter because an Arabic question must be able to retrieve approved English evidence, and vice versa. Retrieving broadly and filtering afterward is prohibited because unauthorized text would already have crossed the trust boundary.
 
 Supabase Row Level Security is enabled on every exposed tenant-owned table. RLS is defense in depth; FastAPI must still perform authorization before starting ingestion, retrieval, evaluation, or administration operations.
 

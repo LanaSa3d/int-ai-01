@@ -10,6 +10,7 @@ class ChatQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     language: Literal["ar", "en"] = "en"
     tenant_id: UUID
+    module: str | None = Field(default=None, max_length=100)
 
 
 class Citation(BaseModel):

@@ -4,6 +4,7 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 
+from app.ai.dependencies import get_ollama_client
 from app.ai.ollama import OllamaClient
 from app.auth.dependencies import (
     TrustedUserContext,
@@ -29,16 +30,6 @@ def get_document_store(request: Request) -> SupabaseDocumentStore:
     return SupabaseDocumentStore(settings.supabase_url, settings.supabase_secret_key)
 
 
-def get_embedding_client(request: Request) -> OllamaClient:
-    settings = request.app.state.settings
-    return OllamaClient(
-        base_url=settings.ollama_base_url,
-        chat_model=settings.ollama_chat_model,
-        embedding_model=settings.ollama_embedding_model,
-        timeout_seconds=settings.ollama_timeout_seconds,
-    )
-
-
 @router.post(
     "/platforms/{platform_id}/documents",
     response_model=DocumentUploadResult,
@@ -53,7 +44,7 @@ async def upload_document(
     language: Annotated[Literal["ar", "en"], Form()],
     file: Annotated[UploadFile, File()],
     document_store: Annotated[SupabaseDocumentStore, Depends(get_document_store)],
-    embedding_client: Annotated[OllamaClient, Depends(get_embedding_client)],
+    embedding_client: Annotated[OllamaClient, Depends(get_ollama_client)],
     module: Annotated[str, Form(max_length=100)] = "",
     access_level: Annotated[Literal["all_users", "admins_only"], Form()] = "all_users",
 ) -> DocumentUploadResult:

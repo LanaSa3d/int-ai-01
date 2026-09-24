@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ollama_embedding_model: str = "qwen3-embedding:0.6b"
     ollama_timeout_seconds: float = 120.0
     retrieval_top_k: int = Field(default=5, ge=3, le=8)
+    retrieval_min_similarity: float = Field(default=0.45, ge=0.0, le=1.0)
     supabase_url: str = "http://127.0.0.1:54321"
     supabase_publishable_key: str = ""
     supabase_secret_key: str = ""

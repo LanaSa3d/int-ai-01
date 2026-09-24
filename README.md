@@ -10,9 +10,9 @@ The foundation is complete and the first small RAG flow is now working:
 - architecture and trust boundaries are documented;
 - IMTITHAL and EMDAD are represented as separate platform configurations;
 - the FastAPI application exposes liveness and readiness endpoints;
-- a temporary RAG endpoint searches only synthetic passages from the selected platform;
+- the chat endpoint performs real pgvector search over authorized synthetic documents;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- thirty-two automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, document storage, settings, answers, citations, and fallbacks;
+- thirty-five automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, filtered vector retrieval, document storage, settings, citations, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
@@ -25,7 +25,10 @@ The foundation is complete and the first small RAG flow is now working:
   administrator role, stores each source file privately, and saves its version, chunks, and
   local embeddings.
 
-The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
+The real retrieval path is now local: Ollama embeds the question and Supabase pgvector searches only
+approved chunks authorized for the signed-in platform, tenant, and role. The current response shows
+the best retrieved evidence directly. Local answer generation will replace that temporary response
+format in the next phase.
 
 ## Technology direction
 

@@ -2,7 +2,8 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 
-from app.api.documents import get_document_store, get_embedding_client
+from app.ai.dependencies import get_ollama_client
+from app.api.documents import get_document_store
 from app.auth.dependencies import TrustedUserContext, get_trusted_user_context
 from app.auth.supabase_access import Membership
 from app.main import app
@@ -40,7 +41,7 @@ def upload_document(role_id: str, embedding_dependency: object = FakeEmbeddingCl
 
     app.dependency_overrides[get_trusted_user_context] = trusted_context
     app.dependency_overrides[get_document_store] = FakeDocumentStore
-    app.dependency_overrides[get_embedding_client] = embedding_dependency
+    app.dependency_overrides[get_ollama_client] = embedding_dependency
     try:
         with open(PDF_PATH, "rb") as pdf_file:
             return TestClient(app).post(

@@ -22,7 +22,7 @@ This plan keeps each step small. A step is only marked complete after its focuse
 | 6 | Create one synthetic document for each platform | Safe sample knowledge exists for IMTITHAL and EMDAD | Complete |
 | 7 | Extract text and split it into small chunks with citation metadata | A live local upload stored 1 private PDF, 1 document, 1 version, and 3 page-aware chunks | Complete |
 | 8 | Create local embeddings and save them in pgvector | A live upload stored 3 of 3 chunk vectors, each with 1,024 values | Complete |
-| 9 | Search with platform and tenant filters first | Arabic and English questions retrieve only authorized chunks | Planned |
+| 9 | Search with platform and tenant filters first | English and Arabic questions retrieve authorized chunks; an EMDAD-only token returned 0 IMTITHAL rows | Complete |
 | 10 | Connect retrieved evidence to the local answer model | A supported question returns a grounded answer and citation; unsupported questions safely refuse | Planned |
 
 ## Not included in these two weeks
@@ -38,4 +38,6 @@ evaluation suite, final Docker setup, and optional features remain outside this 
 - `qwen3-embedding:0.6b` produced 1,024-value vectors.
 - In a small cross-language check, the correct English passage scored higher than an unrelated passage for an Arabic question, and the correct Arabic passage scored higher for an English question.
 
-These checks validate the model choice only. They do not yet prove the final database retrieval or security controls.
+The ingestion and retrieval path is now proven locally. English and Arabic EMDAD questions selected
+the supplier section, unrelated questions safely fell back, and direct cross-platform retrieval
+returned no rows. Grounded answer generation remains the next step.
