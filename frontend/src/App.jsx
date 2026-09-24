@@ -28,6 +28,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState([]);
   const [selectedDemoPlatform, setSelectedDemoPlatform] = useState("imtithal");
+  const [activeView, setActiveView] = useState("chat");
+  const [documentTitle, setDocumentTitle] = useState("");
+  const [documentVersion, setDocumentVersion] = useState("1.0");
+  const [documentLanguage, setDocumentLanguage] = useState("en");
+  const [documentFile, setDocumentFile] = useState(null);
+  const [uploadResult, setUploadResult] = useState(null);
 
   useEffect(() => {
     async function loadDemoAccounts() {
@@ -53,6 +59,7 @@ export default function App() {
   const platformName = membership?.platform_id?.toUpperCase() ?? "";
   const direction = language === "ar" ? "rtl" : "ltr";
   const canSend = Boolean(token && membership && question.trim() && !busy);
+  const isAdmin = membership?.role_id === "platform_admin";
 
   const membershipOptions = useMemo(
     () => memberships.map((item, index) => ({
@@ -127,12 +134,46 @@ export default function App() {
     }
   }
 
+  async function previewDocument(event) {
+    event.preventDefault();
+    if (!documentFile || !membership || !isAdmin) return;
+    setBusy(true);
+    setError("");
+    setUploadResult(null);
+    try {
+      const form = new FormData();
+      form.append("tenant_id", membership.tenant_id);
+      form.append("title", documentTitle.trim());
+      form.append("version", documentVersion.trim());
+      form.append("language", documentLanguage);
+      form.append("file", documentFile);
+
+      const response = await fetch(
+        `${API_URL}/platforms/${membership.platform_id}/documents/preview`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: form,
+        },
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(readableError(response.status, body));
+      setUploadResult(body);
+    } catch (caughtError) {
+      setError(caughtError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function selectMembership(index) {
     const nextMembership = memberships[index];
     setMembershipIndex(index);
     setQuestion(SAMPLE_QUESTIONS[nextMembership.platform_id] ?? "");
     setAnswer(null);
     setError("");
+    setActiveView("chat");
+    setUploadResult(null);
   }
 
   function signOut() {
@@ -144,6 +185,8 @@ export default function App() {
     setQuestion("");
     setAnswer(null);
     setError("");
+    setActiveView("chat");
+    setUploadResult(null);
   }
 
   function selectDemoAccount(platformId) {
@@ -225,10 +268,28 @@ export default function App() {
               <div><dt>Tenant</dt><dd>{membership.tenant_id}</dd></div>
               <div><dt>Role</dt><dd>{membership.role_id}</dd></div>
             </dl>
+            <nav className="workspace-nav" aria-label="Workspace sections">
+              <button
+                className={activeView === "chat" ? "nav-button active" : "nav-button"}
+                type="button"
+                onClick={() => { setActiveView("chat"); setError(""); }}
+              >
+                Chat
+              </button>
+              {isAdmin && (
+                <button
+                  className={activeView === "admin" ? "nav-button active" : "nav-button"}
+                  type="button"
+                  onClick={() => { setActiveView("admin"); setError(""); }}
+                >
+                  Documents
+                </button>
+              )}
+            </nav>
             <button className="secondary-button" type="button" onClick={signOut}>Sign out</button>
           </aside>
 
-          <div className="chat-panel">
+          {activeView === "chat" ? <div className="chat-panel">
             <div className="chat-heading">
               <div>
                 <p className="eyebrow">Approved evidence only</p>
@@ -282,7 +343,90 @@ export default function App() {
                 )}
               </article>
             )}
-          </div>
+          </div> : (
+            <div className="chat-panel admin-panel">
+              <div className="chat-heading">
+                <div>
+                  <p className="eyebrow">Administrator dashboard</p>
+                  <h2>{platformName} documents</h2>
+                </div>
+                <span className="stage-badge">Upload and chunk preview</span>
+              </div>
+
+              <form className="document-form" onSubmit={previewDocument}>
+                <div className="form-grid">
+                  <label>
+                    Document title
+                    <input
+                      value={documentTitle}
+                      onChange={(event) => setDocumentTitle(event.target.value)}
+                      placeholder="Example: IMTITHAL Controls Guide"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Version
+                    <input
+                      value={documentVersion}
+                      onChange={(event) => setDocumentVersion(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Document language
+                    <select value={documentLanguage} onChange={(event) => setDocumentLanguage(event.target.value)}>
+                      <option value="en">English</option>
+                      <option value="ar">Arabic</option>
+                    </select>
+                  </label>
+                  <label>
+                    Approved PDF
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={(event) => setDocumentFile(event.target.files?.[0] ?? null)}
+                      required
+                    />
+                  </label>
+                </div>
+                <p className="form-note">
+                  The platform and tenant come from the signed-in administrator account.
+                  Only PDF files up to 10 MB are accepted.
+                </p>
+                <div className="form-actions">
+                  <button type="submit" disabled={busy || !documentFile || !documentTitle.trim()}>
+                    {busy ? "Processing PDF..." : "Upload and preview chunks"}
+                  </button>
+                </div>
+              </form>
+
+              {error && <p className="error-message" role="alert">{error}</p>}
+              {uploadResult && (
+                <article className="upload-result">
+                  <div>
+                    <p className="eyebrow">PDF processed successfully</p>
+                    <h3>{uploadResult.title}</h3>
+                    <p>{uploadResult.filename} · Version {uploadResult.version}</p>
+                  </div>
+                  <div className="result-counts">
+                    <strong>{uploadResult.page_count}<span>pages</span></strong>
+                    <strong>{uploadResult.chunk_count}<span>chunks</span></strong>
+                  </div>
+                  <div className="chunk-list">
+                    {uploadResult.chunks.map((chunk) => (
+                      <div key={`${chunk.page_number}-${chunk.chunk_index}`}>
+                        <strong>Page {chunk.page_number} · {chunk.section}</strong>
+                        <span>Chunk {chunk.chunk_index + 1} · {chunk.word_count} words</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="next-stage-note">
+                    Preview complete. Saving the approved file and chunks to Supabase is the next small step.
+                  </p>
+                </article>
+              )}
+            </div>
+          )}
         </section>
       )}
     </main>

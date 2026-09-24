@@ -20,14 +20,16 @@ This plan keeps each step small. A step is only marked complete after its focuse
 | Step | Work | Review result | Status |
 | --- | --- | --- | --- |
 | 6 | Create one synthetic document for each platform | Safe sample knowledge exists for IMTITHAL and EMDAD | Complete |
-| 7 | Extract text and split it into small chunks with citation metadata | Every chunk keeps document, version, page, section, platform, and tenant | Next |
+| 7 | Extract text and split it into small chunks with citation metadata | PDF extraction and page/section-aware chunking are complete; Supabase document/version linking is next | In progress |
 | 8 | Create local embeddings and save them in pgvector | All vectors are produced locally and stored with their access metadata | Planned |
 | 9 | Search with platform and tenant filters first | Arabic and English questions retrieve only authorized chunks | Planned |
 | 10 | Connect retrieved evidence to the local answer model | A supported question returns a grounded answer and citation; unsupported questions safely refuse | Planned |
 
 ## Not included in these two weeks
 
-The React interface, administrator screens, conversation history, full evaluation suite, final Docker setup, and optional features come after this local RAG path works. They are not being hidden; they are separated so the core logic can be reviewed and understood first.
+The administrator upload screen was started early so the ingestion flow can be reviewed visually.
+It currently validates and previews uploaded chunks. Supabase file storage, conversation history,
+the full evaluation suite, final Docker setup, and optional features remain outside this step.
 
 ## First measured local result
 

@@ -12,15 +12,17 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - a temporary RAG endpoint searches only synthetic passages from the selected platform;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- twenty-two automated tests verify startup, configuration isolation, authentication, access control, local model calls, chunking, settings, answers, citations, and fallbacks;
+- twenty-eight automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, settings, answers, citations, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
 - the chat endpoint blocks users who lack the requested platform or tenant membership.
 - two short, clearly labelled synthetic PDF guides provide safe IMTITHAL and EMDAD test content.
 - a first word-based chunking utility uses 700-word chunks with 100-word overlap while preserving page and section metadata;
-- a minimal React interface supports local sign-in, trusted membership display, questions,
-  answers, citations, and controlled fallback messages.
+- a minimal React interface supports sign-in, trusted membership display, questions, answers,
+  citations, and controlled fallback messages;
+- a first administrator dashboard accepts platform-specific PDF uploads and previews the
+  extracted pages and chunks after checking the administrator role.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -33,7 +35,7 @@ The temporary retrieval uses clear keyword matching so the query flow is easy to
 - Ollama with `qwen3-embedding:0.6b` for multilingual embeddings
 - Ollama with `qwen3:8b` for grounded Arabic and English answers
 - Supabase Auth JWTs with trusted platform and tenant membership records
-- React for the minimal chat interface and the later administration interface
+- React for the minimal chat and administration interfaces
 - Docker Compose for local deployment
 - Pytest, Ruff, and mypy for quality checks
 
@@ -92,9 +94,10 @@ Open `http://127.0.0.1:8000/docs` for the generated API documentation.
 
 ### Minimal React interface
 
-The first interface supports local sign-in, trusted membership selection, English or Arabic
-questions, answers, citations, and controlled fallback messages. It intentionally contains only
-one screen so the security and RAG flow remain easy to explain.
+The interface supports sign-in, trusted membership selection, English or Arabic questions,
+answers, citations, controlled fallback messages, and an administrator document screen.
+The document screen currently validates, extracts, and previews uploaded PDF chunks. Saving
+the file and chunks to Supabase is the next small implementation step.
 
 ```powershell
 cd frontend
@@ -105,9 +108,9 @@ npm run dev
 Copy `frontend/.env.example` to `frontend/.env.local` and replace the local Supabase publishable
 key before starting it. The demonstration preparation script does this automatically.
 
-For a review meeting, `scripts/prepare_weekly_demo.ps1` creates two temporary synthetic users:
-one with IMTITHAL-only membership and one with EMDAD-only membership. Their generated passwords
-are printed in the terminal and are never saved in the repository.
+For a review meeting, `scripts/prepare_weekly_demo.ps1` creates two temporary synthetic
+administrator users: one with IMTITHAL-only membership and one with EMDAD-only membership.
+Their generated passwords are printed in the terminal and are never saved in the repository.
 
 Open `http://127.0.0.1:5173`.
 
@@ -126,6 +129,15 @@ GET /api/v1/me/context
 It requires `Authorization: Bearer <Supabase access token>` and returns the user's trusted
 platform, tenant, and role memberships. The chatbot will use this context instead of trusting
 tenant or role claims written inside a question.
+
+The first administrator document endpoint is:
+
+```text
+POST /api/v1/platforms/{platform_id}/documents/preview
+```
+
+It accepts one PDF plus its title, version, language, and tenant. FastAPI verifies the signed-in
+user is a `platform_admin` for that exact platform and tenant before reading the file.
 
 Example request body:
 

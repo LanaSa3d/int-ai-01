@@ -84,8 +84,8 @@ on conflict (id) do update set name = excluded.name;
 
 insert into public.platform_memberships (user_id, platform_id, tenant_id, role_id)
 values
-    ('$($imtithalAccount.UserId)', 'imtithal', '$tenantId', 'platform_user'),
-    ('$($emdadAccount.UserId)', 'emdad', '$tenantId', 'platform_user')
+    ('$($imtithalAccount.UserId)', 'imtithal', '$tenantId', 'platform_admin'),
+    ('$($emdadAccount.UserId)', 'emdad', '$tenantId', 'platform_admin')
 on conflict (user_id, platform_id, tenant_id, role_id) do update set is_active = true;
 "@
 $sql | docker exec -i supabase_db_int-ai-01 psql -U postgres -d postgres | Out-Null
@@ -160,12 +160,12 @@ Write-Host ""
 Write-Host "IMTITHAL demonstration account" -ForegroundColor Cyan
 Write-Host "  Email: $($imtithalAccount.Email)"
 Write-Host "  Password: $($imtithalAccount.Password)"
-Write-Host "  Membership: IMTITHAL only"
+Write-Host "  Membership: IMTITHAL administrator only"
 Write-Host ""
 Write-Host "EMDAD demonstration account" -ForegroundColor Cyan
 Write-Host "  Email: $($emdadAccount.Email)"
 Write-Host "  Password: $($emdadAccount.Password)"
-Write-Host "  Membership: EMDAD only"
+Write-Host "  Membership: EMDAD administrator only"
 Write-Host ""
 Write-Host "Shared synthetic tenant: $tenantId"
 Write-Host "The IMTITHAL access token is copied for the optional Swagger 403 demonstration."
