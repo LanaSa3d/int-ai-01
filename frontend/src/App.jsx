@@ -36,6 +36,8 @@ export default function App() {
   const [documentAccess, setDocumentAccess] = useState("all_users");
   const [documentFile, setDocumentFile] = useState(null);
   const [uploadResult, setUploadResult] = useState(null);
+  const [documents, setDocuments] = useState([]);
+  const [documentMessage, setDocumentMessage] = useState("");
 
   useEffect(() => {
     async function loadDemoAccounts() {
@@ -70,6 +72,12 @@ export default function App() {
     })),
     [memberships],
   );
+
+  useEffect(() => {
+    if (activeView === "admin" && token && membership && isAdmin) {
+      loadDocuments();
+    }
+  }, [activeView, membershipIndex, token]);
 
   async function signIn(event) {
     event.preventDefault();
@@ -163,6 +171,51 @@ export default function App() {
       const body = await response.json();
       if (!response.ok) throw new Error(readableError(response.status, body));
       setUploadResult(body);
+      setDocumentMessage("Document uploaded and indexed successfully.");
+      await loadDocuments();
+    } catch (caughtError) {
+      setError(caughtError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadDocuments() {
+    if (!membership || !token || !isAdmin) return;
+    setError("");
+    try {
+      const response = await fetch(
+        `${API_URL}/platforms/${membership.platform_id}/documents?tenant_id=${membership.tenant_id}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(readableError(response.status, body));
+      setDocuments(body);
+    } catch (caughtError) {
+      setError(caughtError.message);
+    }
+  }
+
+  async function runDocumentAction(action, item) {
+    if (action === "retire" && !window.confirm(`Retire ${item.title}?`)) return;
+    setBusy(true);
+    setError("");
+    setDocumentMessage("");
+    try {
+      const path = action === "retire"
+        ? `documents/${item.document_id}/retire`
+        : `document-versions/${item.version_id}/reindex`;
+      const response = await fetch(
+        `${API_URL}/platforms/${membership.platform_id}/${path}?tenant_id=${membership.tenant_id}`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(readableError(response.status, body));
+      setDocumentMessage(body.message);
+      await loadDocuments();
     } catch (caughtError) {
       setError(caughtError.message);
     } finally {
@@ -178,6 +231,8 @@ export default function App() {
     setError("");
     setActiveView("chat");
     setUploadResult(null);
+    setDocuments([]);
+    setDocumentMessage("");
   }
 
   function signOut() {
@@ -420,6 +475,7 @@ export default function App() {
               </form>
 
               {error && <p className="error-message" role="alert">{error}</p>}
+              {documentMessage && <p className="success-message">{documentMessage}</p>}
               {uploadResult && (
                 <article className="upload-result">
                   <div>
@@ -446,6 +502,31 @@ export default function App() {
                   </p>
                 </article>
               )}
+
+              <section className="document-list">
+                <div className="document-list-heading">
+                  <div>
+                    <p className="eyebrow">Stored knowledge</p>
+                    <h3>Document versions</h3>
+                  </div>
+                  <button className="secondary-button" type="button" onClick={loadDocuments}>Refresh</button>
+                </div>
+                {documents.length === 0 ? (
+                  <p className="form-note">No stored document versions are available for this platform and tenant.</p>
+                ) : documents.map((item) => (
+                  <article className="document-row" key={item.version_id}>
+                    <div>
+                      <strong>{item.title}</strong>
+                      <span>Version {item.version} · {item.language.toUpperCase()} · {item.chunk_count} chunks</span>
+                    </div>
+                    <span className={`document-status ${item.status}`}>{item.status}</span>
+                    <div className="document-actions">
+                      <button type="button" disabled={busy} onClick={() => runDocumentAction("reindex", item)}>Re-index</button>
+                      <button className="retire-button" type="button" disabled={busy || item.status === "retired"} onClick={() => runDocumentAction("retire", item)}>Retire</button>
+                    </div>
+                  </article>
+                ))}
+              </section>
             </div>
           )}
         </section>

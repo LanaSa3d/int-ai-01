@@ -24,3 +24,19 @@ class DocumentUploadResult(BaseModel):
     embedded_chunk_count: int = Field(ge=1)
     chunks: list[ChunkPreview]
     saved: bool = True
+
+
+class DocumentVersionItem(BaseModel):
+    document_id: UUID
+    version_id: UUID
+    title: str
+    module: str | None
+    version: str
+    language: str
+    status: str
+    chunk_count: int = Field(ge=0)
+
+
+class DocumentActionResult(BaseModel):
+    message: str
+    chunk_count: int | None = Field(default=None, ge=0)

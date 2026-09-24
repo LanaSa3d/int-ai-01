@@ -12,7 +12,7 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - the chat endpoint performs real pgvector search over authorized synthetic documents;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- thirty-nine automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, filtered vector retrieval, grounded generation, document storage, settings, citations, injection controls, and fallbacks;
+- forty-two automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, filtered vector retrieval, grounded generation, document administration, settings, citations, injection controls, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
@@ -23,7 +23,9 @@ The foundation is complete and the first small RAG flow is now working:
   citations, and controlled fallback messages;
 - an administrator dashboard accepts approved platform-specific PDFs after checking the
   administrator role, stores each source file privately, and saves its version, chunks, and
-  local embeddings.
+  local embeddings;
+- administrators can list stored versions, retire a document from retrieval, and re-index its
+  original private PDF.
 
 The full first RAG path is now local: Ollama embeds the question, Supabase pgvector searches only
 approved chunks authorized for the signed-in platform, tenant, and role, and `qwen3:8b` writes a

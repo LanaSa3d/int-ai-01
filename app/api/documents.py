@@ -11,7 +11,12 @@ from app.auth.dependencies import (
     get_trusted_user_context,
     require_membership,
 )
-from app.models.documents import ChunkPreview, DocumentUploadResult
+from app.models.documents import (
+    ChunkPreview,
+    DocumentActionResult,
+    DocumentUploadResult,
+    DocumentVersionItem,
+)
 from app.rag.document_store import SupabaseDocumentStore
 from app.rag.pdf_extractor import extract_pdf_chunks_from_bytes
 
@@ -28,6 +33,19 @@ def get_document_store(request: Request) -> SupabaseDocumentStore:
             detail="The backend Supabase secret key is not configured.",
         )
     return SupabaseDocumentStore(settings.supabase_url, settings.supabase_secret_key)
+
+
+def require_platform_admin(
+    context: TrustedUserContext,
+    platform_id: str,
+    tenant_id: UUID,
+) -> None:
+    membership = require_membership(context, platform_id, tenant_id)
+    if membership.role_id != "platform_admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a platform administrator can manage documents.",
+        )
 
 
 @router.post(
@@ -57,12 +75,7 @@ async def upload_document(
             detail=f"Unknown platform: {platform_id}",
         ) from error
 
-    membership = require_membership(context, platform_id, tenant_id)
-    if membership.role_id != "platform_admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only a platform administrator can upload documents.",
-        )
+    require_platform_admin(context, platform_id, tenant_id)
 
     filename = file.filename or "uploaded.pdf"
     if not filename.casefold().endswith(".pdf"):
@@ -150,4 +163,102 @@ async def upload_document(
             )
             for chunk in chunks
         ],
+    )
+
+
+@router.get(
+    "/platforms/{platform_id}/documents",
+    response_model=list[DocumentVersionItem],
+)
+async def list_documents(
+    platform_id: str,
+    tenant_id: UUID,
+    context: Annotated[TrustedUserContext, Depends(get_trusted_user_context)],
+    document_store: Annotated[SupabaseDocumentStore, Depends(get_document_store)],
+) -> list[DocumentVersionItem]:
+    require_platform_admin(context, platform_id, tenant_id)
+    try:
+        versions = await document_store.list_versions(
+            platform_id=platform_id,
+            tenant_id=tenant_id,
+        )
+    except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase could not load the document list.",
+        ) from error
+    return [DocumentVersionItem.model_validate(version.__dict__) for version in versions]
+
+
+@router.post(
+    "/platforms/{platform_id}/documents/{document_id}/retire",
+    response_model=DocumentActionResult,
+)
+async def retire_document(
+    platform_id: str,
+    document_id: UUID,
+    tenant_id: UUID,
+    context: Annotated[TrustedUserContext, Depends(get_trusted_user_context)],
+    document_store: Annotated[SupabaseDocumentStore, Depends(get_document_store)],
+) -> DocumentActionResult:
+    require_platform_admin(context, platform_id, tenant_id)
+    try:
+        await document_store.retire_document(
+            document_id=document_id,
+            platform_id=platform_id,
+            tenant_id=tenant_id,
+        )
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except (httpx.HTTPStatusError, httpx.RequestError) as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Supabase could not retire the document.",
+        ) from error
+    return DocumentActionResult(message="Document retired successfully.")
+
+
+@router.post(
+    "/platforms/{platform_id}/document-versions/{version_id}/reindex",
+    response_model=DocumentActionResult,
+)
+async def reindex_document_version(
+    platform_id: str,
+    version_id: UUID,
+    tenant_id: UUID,
+    context: Annotated[TrustedUserContext, Depends(get_trusted_user_context)],
+    document_store: Annotated[SupabaseDocumentStore, Depends(get_document_store)],
+    embedding_client: Annotated[OllamaClient, Depends(get_ollama_client)],
+) -> DocumentActionResult:
+    require_platform_admin(context, platform_id, tenant_id)
+    try:
+        source = await document_store.load_source(
+            version_id=version_id,
+            platform_id=platform_id,
+            tenant_id=tenant_id,
+        )
+        chunks = extract_pdf_chunks_from_bytes(source.content, source.filename)
+        embeddings = await embedding_client.create_embeddings(
+            [chunk.content for chunk in chunks]
+        )
+        if len(embeddings) != len(chunks) or any(
+            len(embedding) != EMBEDDING_DIMENSIONS for embedding in embeddings
+        ):
+            raise ValueError("Unexpected embedding result.")
+        chunk_count = await document_store.replace_chunks(
+            version_id=version_id,
+            language=source.language,
+            chunks=chunks,
+            embeddings=embeddings,
+        )
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as error:
+        raise HTTPException(
+            status_code=503,
+            detail="The document could not be re-indexed.",
+        ) from error
+    return DocumentActionResult(
+        message="Document version re-indexed successfully.",
+        chunk_count=chunk_count,
     )
