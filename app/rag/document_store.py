@@ -45,7 +45,11 @@ class SupabaseDocumentStore:
         filename: str,
         pdf_content: bytes,
         chunks: list[DocumentChunk],
+        embeddings: list[list[float]],
     ) -> StoredDocument:
+        if len(embeddings) != len(chunks):
+            raise ValueError("Each document chunk must have one embedding.")
+
         document_id = uuid4()
         version_id = uuid4()
         safe_filename = filename.replace("/", "_").replace("\\", "_")
@@ -94,8 +98,9 @@ class SupabaseDocumentStore:
                                 "content": chunk.content,
                                 "page_number": chunk.page_number,
                                 "section": chunk.section,
+                                "embedding": embedding,
                             }
-                            for chunk in chunks
+                            for chunk, embedding in zip(chunks, embeddings, strict=True)
                         ],
                     },
                 )

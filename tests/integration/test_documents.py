@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 
-from app.api.documents import get_document_store
+from app.api.documents import get_document_store, get_embedding_client
 from app.auth.dependencies import TrustedUserContext, get_trusted_user_context
 from app.auth.supabase_access import Membership
 from app.main import app
@@ -20,7 +20,17 @@ class FakeDocumentStore:
         return StoredDocument(DOCUMENT_ID, VERSION_ID, "synthetic/path.pdf")
 
 
-def upload_document(role_id: str):
+class FakeEmbeddingClient:
+    async def create_embeddings(self, texts: list[str]) -> list[list[float]]:
+        return [[0.01] * 1024 for _text in texts]
+
+
+class WrongSizeEmbeddingClient:
+    async def create_embeddings(self, texts: list[str]) -> list[list[float]]:
+        return [[0.01, 0.02] for _text in texts]
+
+
+def upload_document(role_id: str, embedding_dependency: object = FakeEmbeddingClient):
     async def trusted_context() -> TrustedUserContext:
         return TrustedUserContext(
             user_id=USER_ID,
@@ -30,6 +40,7 @@ def upload_document(role_id: str):
 
     app.dependency_overrides[get_trusted_user_context] = trusted_context
     app.dependency_overrides[get_document_store] = FakeDocumentStore
+    app.dependency_overrides[get_embedding_client] = embedding_dependency
     try:
         with open(PDF_PATH, "rb") as pdf_file:
             return TestClient(app).post(
@@ -57,6 +68,7 @@ def test_platform_admin_can_save_uploaded_pdf() -> None:
     assert body["platform_id"] == "imtithal"
     assert body["page_count"] == 3
     assert body["chunk_count"] == 3
+    assert body["embedded_chunk_count"] == 3
     assert body["saved"] is True
     assert body["chunks"][1]["section"] == "Assigning a Control Owner"
 
@@ -66,3 +78,12 @@ def test_platform_user_cannot_upload_documents() -> None:
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Only a platform administrator can upload documents."
+
+
+def test_document_is_not_saved_when_embedding_size_is_wrong() -> None:
+    response = upload_document("platform_admin", WrongSizeEmbeddingClient)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        "The local embedding model returned an unexpected vector size."
+    )

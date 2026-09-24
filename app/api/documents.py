@@ -4,6 +4,7 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 
+from app.ai.ollama import OllamaClient
 from app.auth.dependencies import (
     TrustedUserContext,
     get_trusted_user_context,
@@ -15,6 +16,7 @@ from app.rag.pdf_extractor import extract_pdf_chunks_from_bytes
 
 router = APIRouter()
 MAX_PDF_SIZE = 10 * 1024 * 1024
+EMBEDDING_DIMENSIONS = 1024
 
 
 def get_document_store(request: Request) -> SupabaseDocumentStore:
@@ -25,6 +27,16 @@ def get_document_store(request: Request) -> SupabaseDocumentStore:
             detail="The backend Supabase secret key is not configured.",
         )
     return SupabaseDocumentStore(settings.supabase_url, settings.supabase_secret_key)
+
+
+def get_embedding_client(request: Request) -> OllamaClient:
+    settings = request.app.state.settings
+    return OllamaClient(
+        base_url=settings.ollama_base_url,
+        chat_model=settings.ollama_chat_model,
+        embedding_model=settings.ollama_embedding_model,
+        timeout_seconds=settings.ollama_timeout_seconds,
+    )
 
 
 @router.post(
@@ -41,6 +53,7 @@ async def upload_document(
     language: Annotated[Literal["ar", "en"], Form()],
     file: Annotated[UploadFile, File()],
     document_store: Annotated[SupabaseDocumentStore, Depends(get_document_store)],
+    embedding_client: Annotated[OllamaClient, Depends(get_embedding_client)],
     module: Annotated[str, Form(max_length=100)] = "",
     access_level: Annotated[Literal["all_users", "admins_only"], Form()] = "all_users",
 ) -> DocumentUploadResult:
@@ -83,6 +96,24 @@ async def upload_document(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
+    try:
+        embeddings = await embedding_client.create_embeddings(
+            [chunk.content for chunk in chunks]
+        )
+    except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The local embedding model could not process this document.",
+        ) from error
+
+    if len(embeddings) != len(chunks) or any(
+        len(embedding) != EMBEDDING_DIMENSIONS for embedding in embeddings
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The local embedding model returned an unexpected vector size.",
+        )
+
     allowed_roles = ["platform_admin"]
     if access_level == "all_users":
         allowed_roles.append("platform_user")
@@ -100,6 +131,7 @@ async def upload_document(
             filename=filename,
             pdf_content=pdf_content,
             chunks=chunks,
+            embeddings=embeddings,
         )
     except (httpx.HTTPStatusError, httpx.RequestError) as error:
         raise HTTPException(
@@ -117,6 +149,7 @@ async def upload_document(
         platform_id=platform_id,
         page_count=len({chunk.page_number for chunk in chunks}),
         chunk_count=len(chunks),
+        embedded_chunk_count=len(embeddings),
         chunks=[
             ChunkPreview(
                 chunk_index=chunk.chunk_index,

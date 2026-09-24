@@ -430,6 +430,7 @@ export default function App() {
                   <div className="result-counts">
                     <strong>{uploadResult.page_count}<span>pages</span></strong>
                     <strong>{uploadResult.chunk_count}<span>chunks</span></strong>
+                    <strong>{uploadResult.embedded_chunk_count}<span>embeddings</span></strong>
                   </div>
                   <div className="chunk-list">
                     {uploadResult.chunks.map((chunk) => (
@@ -440,8 +441,8 @@ export default function App() {
                     ))}
                   </div>
                   <p className="next-stage-note">
-                    The private PDF, document version, and citation-aware chunks are now stored in Supabase.
-                    Creating the local embeddings is the next small step.
+                    The private PDF, document version, citation-aware chunks, and local embeddings
+                    are now stored in Supabase. Filtered vector retrieval is the next small step.
                   </p>
                 </article>
               )}

@@ -12,7 +12,7 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - a temporary RAG endpoint searches only synthetic passages from the selected platform;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- thirty automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, document storage, settings, answers, citations, and fallbacks;
+- thirty-two automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, document storage, settings, answers, citations, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
@@ -22,7 +22,8 @@ The foundation is complete and the first small RAG flow is now working:
 - a minimal React interface supports sign-in, trusted membership display, questions, answers,
   citations, and controlled fallback messages;
 - an administrator dashboard accepts approved platform-specific PDFs after checking the
-  administrator role, stores each source file privately, and saves its version and chunks.
+  administrator role, stores each source file privately, and saves its version, chunks, and
+  local embeddings.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -96,9 +97,9 @@ Open `http://127.0.0.1:8000/docs` for the generated API documentation.
 
 The interface supports sign-in, trusted membership selection, English or Arabic questions,
 answers, citations, controlled fallback messages, and an administrator document screen.
-The document screen validates and extracts an uploaded PDF, stores the source file in a private
-Supabase Storage bucket, and saves its document, version, and citation-aware chunks in PostgreSQL.
-Local embeddings are deliberately left for the next small implementation step.
+The document screen validates and extracts an uploaded PDF, creates its embeddings with the local
+`qwen3-embedding:0.6b` model, stores the source file in a private Supabase Storage bucket, and
+saves its document, version, citation-aware chunks, and vectors in PostgreSQL.
 
 ```powershell
 cd frontend

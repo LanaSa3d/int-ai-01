@@ -33,6 +33,7 @@ async def test_document_store_uploads_file_and_saves_metadata() -> None:
         filename="controls.pdf",
         pdf_content=b"pdf-content",
         chunks=[DocumentChunk(0, 2, "Assigning a Control Owner", "chunk text")],
+        embeddings=[[0.1, 0.2]],
     )
 
     assert len(requests) == 2
@@ -42,6 +43,7 @@ async def test_document_store_uploads_file_and_saves_metadata() -> None:
     assert database_body["p_platform_id"] == "imtithal"
     assert database_body["p_allowed_roles"] == ["platform_admin", "platform_user"]
     assert database_body["p_chunks"][0]["page_number"] == 2
+    assert database_body["p_chunks"][0]["embedding"] == [0.1, 0.2]
     assert database_body["p_storage_path"] == result.storage_path
 
 
@@ -74,6 +76,28 @@ async def test_document_store_removes_file_if_database_save_fails() -> None:
             filename="controls.pdf",
             pdf_content=b"pdf-content",
             chunks=[DocumentChunk(0, 2, "Section", "chunk text")],
+            embeddings=[[0.1, 0.2]],
         )
 
     assert methods == ["POST", "POST", "DELETE"]
+
+
+@pytest.mark.asyncio
+async def test_document_store_requires_one_embedding_per_chunk() -> None:
+    store = SupabaseDocumentStore("http://supabase.test", "backend-secret")
+
+    with pytest.raises(ValueError, match="one embedding"):
+        await store.save(
+            platform_id="imtithal",
+            tenant_id=UUID("22222222-2222-2222-2222-222222222222"),
+            title="Controls Guide",
+            module="",
+            allowed_roles=["platform_admin"],
+            created_by=UUID("11111111-1111-1111-1111-111111111111"),
+            version="1.0",
+            language="en",
+            filename="controls.pdf",
+            pdf_content=b"pdf-content",
+            chunks=[DocumentChunk(0, 2, "Section", "chunk text")],
+            embeddings=[],
+        )

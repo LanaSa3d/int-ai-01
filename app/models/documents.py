@@ -21,5 +21,6 @@ class DocumentUploadResult(BaseModel):
     platform_id: str
     page_count: int = Field(ge=1)
     chunk_count: int = Field(ge=1)
+    embedded_chunk_count: int = Field(ge=1)
     chunks: list[ChunkPreview]
     saved: bool = True
