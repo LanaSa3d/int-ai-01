@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -10,7 +11,9 @@ class ChunkPreview(BaseModel):
     word_count: int = Field(ge=1)
 
 
-class DocumentUploadPreview(BaseModel):
+class DocumentUploadResult(BaseModel):
+    document_id: UUID
+    version_id: UUID
     filename: str
     title: str
     version: str
@@ -19,4 +22,4 @@ class DocumentUploadPreview(BaseModel):
     page_count: int = Field(ge=1)
     chunk_count: int = Field(ge=1)
     chunks: list[ChunkPreview]
-    saved: bool = False
+    saved: bool = True

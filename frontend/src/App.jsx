@@ -32,6 +32,8 @@ export default function App() {
   const [documentTitle, setDocumentTitle] = useState("");
   const [documentVersion, setDocumentVersion] = useState("1.0");
   const [documentLanguage, setDocumentLanguage] = useState("en");
+  const [documentModule, setDocumentModule] = useState("");
+  const [documentAccess, setDocumentAccess] = useState("all_users");
   const [documentFile, setDocumentFile] = useState(null);
   const [uploadResult, setUploadResult] = useState(null);
 
@@ -134,7 +136,7 @@ export default function App() {
     }
   }
 
-  async function previewDocument(event) {
+  async function uploadDocument(event) {
     event.preventDefault();
     if (!documentFile || !membership || !isAdmin) return;
     setBusy(true);
@@ -146,10 +148,12 @@ export default function App() {
       form.append("title", documentTitle.trim());
       form.append("version", documentVersion.trim());
       form.append("language", documentLanguage);
+      form.append("module", documentModule.trim());
+      form.append("access_level", documentAccess);
       form.append("file", documentFile);
 
       const response = await fetch(
-        `${API_URL}/platforms/${membership.platform_id}/documents/preview`,
+        `${API_URL}/platforms/${membership.platform_id}/documents`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -350,10 +354,10 @@ export default function App() {
                   <p className="eyebrow">Administrator dashboard</p>
                   <h2>{platformName} documents</h2>
                 </div>
-                <span className="stage-badge">Upload and chunk preview</span>
+                <span className="stage-badge">Approved document ingestion</span>
               </div>
 
-              <form className="document-form" onSubmit={previewDocument}>
+              <form className="document-form" onSubmit={uploadDocument}>
                 <div className="form-grid">
                   <label>
                     Document title
@@ -380,6 +384,21 @@ export default function App() {
                     </select>
                   </label>
                   <label>
+                    Module (optional)
+                    <input
+                      value={documentModule}
+                      onChange={(event) => setDocumentModule(event.target.value)}
+                      placeholder="Example: Controls"
+                    />
+                  </label>
+                  <label>
+                    Who can use this document?
+                    <select value={documentAccess} onChange={(event) => setDocumentAccess(event.target.value)}>
+                      <option value="all_users">Administrators and platform users</option>
+                      <option value="admins_only">Administrators only</option>
+                    </select>
+                  </label>
+                  <label>
                     Approved PDF
                     <input
                       type="file"
@@ -395,7 +414,7 @@ export default function App() {
                 </p>
                 <div className="form-actions">
                   <button type="submit" disabled={busy || !documentFile || !documentTitle.trim()}>
-                    {busy ? "Processing PDF..." : "Upload and preview chunks"}
+                    {busy ? "Saving document..." : "Upload approved document"}
                   </button>
                 </div>
               </form>
@@ -404,7 +423,7 @@ export default function App() {
               {uploadResult && (
                 <article className="upload-result">
                   <div>
-                    <p className="eyebrow">PDF processed successfully</p>
+                    <p className="eyebrow">Document saved successfully</p>
                     <h3>{uploadResult.title}</h3>
                     <p>{uploadResult.filename} · Version {uploadResult.version}</p>
                   </div>
@@ -421,7 +440,8 @@ export default function App() {
                     ))}
                   </div>
                   <p className="next-stage-note">
-                    Preview complete. Saving the approved file and chunks to Supabase is the next small step.
+                    The private PDF, document version, and citation-aware chunks are now stored in Supabase.
+                    Creating the local embeddings is the next small step.
                   </p>
                 </article>
               )}

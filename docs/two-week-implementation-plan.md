@@ -20,7 +20,7 @@ This plan keeps each step small. A step is only marked complete after its focuse
 | Step | Work | Review result | Status |
 | --- | --- | --- | --- |
 | 6 | Create one synthetic document for each platform | Safe sample knowledge exists for IMTITHAL and EMDAD | Complete |
-| 7 | Extract text and split it into small chunks with citation metadata | PDF extraction and page/section-aware chunking are complete; Supabase document/version linking is next | In progress |
+| 7 | Extract text and split it into small chunks with citation metadata | A live local upload stored 1 private PDF, 1 document, 1 version, and 3 page-aware chunks | Complete |
 | 8 | Create local embeddings and save them in pgvector | All vectors are produced locally and stored with their access metadata | Planned |
 | 9 | Search with platform and tenant filters first | Arabic and English questions retrieve only authorized chunks | Planned |
 | 10 | Connect retrieved evidence to the local answer model | A supported question returns a grounded answer and citation; unsupported questions safely refuse | Planned |
@@ -28,8 +28,8 @@ This plan keeps each step small. A step is only marked complete after its focuse
 ## Not included in these two weeks
 
 The administrator upload screen was started early so the ingestion flow can be reviewed visually.
-It currently validates and previews uploaded chunks. Supabase file storage, conversation history,
-the full evaluation suite, final Docker setup, and optional features remain outside this step.
+It now stores the private source PDF and its database records. Conversation history, the full
+evaluation suite, final Docker setup, and optional features remain outside this step.
 
 ## First measured local result
 

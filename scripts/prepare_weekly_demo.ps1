@@ -28,6 +28,9 @@ try {
     $supabaseStatus = npx supabase status -o json | ConvertFrom-Json
 }
 
+Write-Host "Applying any new local database migrations..." -ForegroundColor Yellow
+npx supabase migration up | Out-Host
+
 if (-not (Test-Path -LiteralPath ".env")) {
     Copy-Item -LiteralPath ".env.example" -Destination ".env"
 }

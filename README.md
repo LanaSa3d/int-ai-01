@@ -12,7 +12,7 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - a temporary RAG endpoint searches only synthetic passages from the selected platform;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- twenty-eight automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, settings, answers, citations, and fallbacks;
+- thirty automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, document storage, settings, answers, citations, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
@@ -21,8 +21,8 @@ The foundation is complete and the first small RAG flow is now working:
 - a first word-based chunking utility uses 700-word chunks with 100-word overlap while preserving page and section metadata;
 - a minimal React interface supports sign-in, trusted membership display, questions, answers,
   citations, and controlled fallback messages;
-- a first administrator dashboard accepts platform-specific PDF uploads and previews the
-  extracted pages and chunks after checking the administrator role.
+- an administrator dashboard accepts approved platform-specific PDFs after checking the
+  administrator role, stores each source file privately, and saves its version and chunks.
 
 The temporary retrieval uses clear keyword matching so the query flow is easy to review. It is not the final vector search. Local Supabase access control, document ingestion, Ollama embeddings, pgvector retrieval, and Ollama answer generation will replace the temporary pieces in later phases.
 
@@ -96,8 +96,9 @@ Open `http://127.0.0.1:8000/docs` for the generated API documentation.
 
 The interface supports sign-in, trusted membership selection, English or Arabic questions,
 answers, citations, controlled fallback messages, and an administrator document screen.
-The document screen currently validates, extracts, and previews uploaded PDF chunks. Saving
-the file and chunks to Supabase is the next small implementation step.
+The document screen validates and extracts an uploaded PDF, stores the source file in a private
+Supabase Storage bucket, and saves its document, version, and citation-aware chunks in PostgreSQL.
+Local embeddings are deliberately left for the next small implementation step.
 
 ```powershell
 cd frontend
@@ -133,11 +134,12 @@ tenant or role claims written inside a question.
 The first administrator document endpoint is:
 
 ```text
-POST /api/v1/platforms/{platform_id}/documents/preview
+POST /api/v1/platforms/{platform_id}/documents
 ```
 
-It accepts one PDF plus its title, version, language, and tenant. FastAPI verifies the signed-in
-user is a `platform_admin` for that exact platform and tenant before reading the file.
+It accepts one PDF plus its title, version, language, module, access level, and tenant. FastAPI
+verifies the signed-in user is a `platform_admin` for that exact platform and tenant before
+storing the file or its chunks.
 
 Example request body:
 
