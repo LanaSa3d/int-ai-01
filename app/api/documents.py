@@ -17,11 +17,11 @@ from app.models.documents import (
     DocumentUploadResult,
     DocumentVersionItem,
 )
+from app.rag.document_extractor import document_file_type, extract_document_chunks_from_bytes
 from app.rag.document_store import SupabaseDocumentStore
-from app.rag.pdf_extractor import extract_pdf_chunks_from_bytes
 
 router = APIRouter()
-MAX_PDF_SIZE = 10 * 1024 * 1024
+MAX_DOCUMENT_SIZE = 10 * 1024 * 1024
 EMBEDDING_DIMENSIONS = 1024
 
 
@@ -66,7 +66,7 @@ async def upload_document(
     module: Annotated[str, Form(max_length=100)] = "",
     access_level: Annotated[Literal["all_users", "admins_only"], Form()] = "all_users",
 ) -> DocumentUploadResult:
-    """Validate, chunk, and save one administrator-uploaded PDF."""
+    """Validate, chunk, and save one administrator-uploaded document."""
     try:
         request.app.state.platform_registry.get(platform_id)
     except KeyError as error:
@@ -77,18 +77,20 @@ async def upload_document(
 
     require_platform_admin(context, platform_id, tenant_id)
 
-    filename = file.filename or "uploaded.pdf"
-    if not filename.casefold().endswith(".pdf"):
+    filename = file.filename or "uploaded"
+    try:
+        file_type = document_file_type(filename)
+    except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Only PDF files are supported in this phase.",
-        )
+            detail=str(error),
+        ) from error
 
-    pdf_content = await file.read(MAX_PDF_SIZE + 1)
-    if not pdf_content:
-        raise HTTPException(status_code=400, detail="The uploaded PDF is empty.")
-    if len(pdf_content) > MAX_PDF_SIZE:
-        raise HTTPException(status_code=413, detail="The PDF must be 10 MB or smaller.")
+    file_content = await file.read(MAX_DOCUMENT_SIZE + 1)
+    if not file_content:
+        raise HTTPException(status_code=400, detail="The uploaded document is empty.")
+    if len(file_content) > MAX_DOCUMENT_SIZE:
+        raise HTTPException(status_code=413, detail="The document must be 10 MB or smaller.")
 
     clean_title = title.strip()
     clean_version = version.strip()
@@ -96,7 +98,7 @@ async def upload_document(
         raise HTTPException(status_code=422, detail="Title and version cannot be blank.")
 
     try:
-        chunks = extract_pdf_chunks_from_bytes(pdf_content, filename)
+        chunks = extract_document_chunks_from_bytes(file_content, filename)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
@@ -133,7 +135,8 @@ async def upload_document(
             version=clean_version,
             language=language,
             filename=filename,
-            pdf_content=pdf_content,
+            file_type=file_type,
+            file_content=file_content,
             chunks=chunks,
             embeddings=embeddings,
         )
@@ -150,6 +153,7 @@ async def upload_document(
         title=clean_title,
         version=clean_version,
         language=language,
+        file_type=file_type,
         platform_id=platform_id,
         page_count=len({chunk.page_number for chunk in chunks}),
         chunk_count=len(chunks),
@@ -237,7 +241,7 @@ async def reindex_document_version(
             platform_id=platform_id,
             tenant_id=tenant_id,
         )
-        chunks = extract_pdf_chunks_from_bytes(source.content, source.filename)
+        chunks = extract_document_chunks_from_bytes(source.content, source.filename)
         embeddings = await embedding_client.create_embeddings(
             [chunk.content for chunk in chunks]
         )

@@ -48,6 +48,17 @@ Build one reusable RAG engine that answers informational questions from approved
 
 Hybrid search, reranking, OCR, voice, support-ticket creation, live platform APIs, agentic actions, and analytics dashboards are excluded until every minimum acceptance criterion passes. Local model deployment is now mandatory.
 
+## October 21 implementation status
+
+The four required upload formats are implemented in the existing administrator path. PDF keeps
+physical page citations; DOCX, TXT, and Markdown use page 1 and section metadata because those
+formats have no stable page boundaries. Files are limited to 10 MB, text formats require UTF-8,
+and unsupported, empty, or unreadable files are rejected before embedding or storage. Automated
+checks pass. The new SQL migration was applied to local Supabase without a reset. Synthetic TXT,
+Markdown, and DOCX uploads and DOCX re-indexing passed; an approved synthetic PDF remains listed.
+Conversation history in browser storage and bounded follow-up questions are present but do not
+yet satisfy the required database-backed conversation scope.
+
 ## Phase map
 
 | Phase | Main result | Acceptance focus |

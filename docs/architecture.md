@@ -77,6 +77,16 @@ The application will define three replaceable interfaces:
 
 The prototype uses local Ollama models: `qwen3-embedding:0.6b` for multilingual embeddings and `qwen3:8b` for grounded answers. Local Supabase pgvector performs filtered search. Automated tests use deterministic mock responses and do not require a running model. These model choices can be replaced later without changing authorization or retrieval logic.
 
+## Multi-format ingestion
+
+The administrator upload endpoint checks a trusted platform-admin membership before reading a
+file. It accepts PDF, DOCX, UTF-8 TXT, and UTF-8 Markdown, with a 10 MB limit. A small extractor
+turns each format into the same `DocumentPage` records used by the existing 700-word, 100-word
+overlap chunker. PDF supplies physical page numbers; other formats use page 1, with DOCX and
+Markdown headings supplying sections. Each chunk then follows the same local embedding, private
+Storage upload, and transactional database save. Re-indexing dispatches by the stored filename
+and uses the same extraction path. The document-version row records the actual file type.
+
 ## Initial data model
 
 The relational design will include users, roles, platforms, tenants, platform memberships, platform configurations, documents, document versions, chunks, conversations, messages, citations, feedback, evaluation questions, evaluation results, and immutable audit events.

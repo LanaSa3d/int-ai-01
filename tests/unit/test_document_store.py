@@ -31,7 +31,8 @@ async def test_document_store_uploads_file_and_saves_metadata() -> None:
         version="1.0",
         language="en",
         filename="controls.pdf",
-        pdf_content=b"pdf-content",
+        file_type="pdf",
+        file_content=b"pdf-content",
         chunks=[DocumentChunk(0, 2, "Assigning a Control Owner", "chunk text")],
         embeddings=[[0.1, 0.2]],
     )
@@ -44,6 +45,7 @@ async def test_document_store_uploads_file_and_saves_metadata() -> None:
     assert database_body["p_allowed_roles"] == ["platform_admin", "platform_user"]
     assert database_body["p_chunks"][0]["page_number"] == 2
     assert database_body["p_chunks"][0]["embedding"] == [0.1, 0.2]
+    assert database_body["p_file_type"] == "pdf"
     assert database_body["p_storage_path"] == result.storage_path
 
 
@@ -74,7 +76,8 @@ async def test_document_store_removes_file_if_database_save_fails() -> None:
             version="1.0",
             language="en",
             filename="controls.pdf",
-            pdf_content=b"pdf-content",
+            file_type="pdf",
+            file_content=b"pdf-content",
             chunks=[DocumentChunk(0, 2, "Section", "chunk text")],
             embeddings=[[0.1, 0.2]],
         )
@@ -97,7 +100,44 @@ async def test_document_store_requires_one_embedding_per_chunk() -> None:
             version="1.0",
             language="en",
             filename="controls.pdf",
-            pdf_content=b"pdf-content",
+            file_type="pdf",
+            file_content=b"pdf-content",
             chunks=[DocumentChunk(0, 2, "Section", "chunk text")],
             embeddings=[],
         )
+
+
+@pytest.mark.asyncio
+async def test_document_store_uses_docx_mime_and_type() -> None:
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True})
+
+    store = SupabaseDocumentStore(
+        "http://supabase.test", "backend-secret", transport=httpx.MockTransport(respond)
+    )
+    await store.save(
+        platform_id="imtithal",
+        tenant_id=UUID("22222222-2222-2222-2222-222222222222"),
+        title="Controls Guide",
+        module="Controls",
+        allowed_roles=["platform_admin"],
+        created_by=UUID("11111111-1111-1111-1111-111111111111"),
+        version="1.0",
+        language="ar",
+        filename="controls.docx",
+        file_type="docx",
+        file_content=b"synthetic-docx",
+        chunks=[DocumentChunk(0, 1, "الضوابط", "نص تجريبي")],
+        embeddings=[[0.1, 0.2]],
+    )
+
+    assert requests[0].headers["content-type"] == (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+    body = json.loads(requests[1].content)
+    assert body["p_file_type"] == "docx"
+    assert body["p_language"] == "ar"
+    assert body["p_chunks"][0]["section"] == "الضوابط"

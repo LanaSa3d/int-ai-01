@@ -18,6 +18,7 @@ class DocumentUploadResult(BaseModel):
     title: str
     version: str
     language: Literal["ar", "en"]
+    file_type: Literal["pdf", "docx", "txt", "md"]
     platform_id: str
     page_count: int = Field(ge=1)
     chunk_count: int = Field(ge=1)
@@ -33,6 +34,7 @@ class DocumentVersionItem(BaseModel):
     module: str | None
     version: str
     language: str
+    file_type: str
     status: str
     chunk_count: int = Field(ge=0)
 

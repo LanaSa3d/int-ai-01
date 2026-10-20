@@ -12,7 +12,7 @@ The foundation is complete and the first small RAG flow is now working:
 - the FastAPI application exposes liveness and readiness endpoints;
 - the chat endpoint performs real pgvector search over authorized synthetic documents;
 - supported questions return a citation and unsupported questions return a safe fallback;
-- forty-two automated tests verify startup, configuration isolation, authentication, access control, local model calls, PDF extraction, chunking, embeddings, filtered vector retrieval, grounded generation, document administration, settings, citations, injection controls, and fallbacks;
+- automated tests verify startup, configuration isolation, authentication, access control, local model calls, document extraction, chunking, embeddings, filtered vector retrieval, grounded generation, document administration, settings, citations, injection controls, and fallbacks;
 - local Ollama runs the selected chat and embedding models without external AI APIs;
 - local Supabase starts through Docker with the first protected database schema.
 - FastAPI verifies local Supabase access tokens and loads trusted platform memberships.
@@ -21,11 +21,17 @@ The foundation is complete and the first small RAG flow is now working:
 - a first word-based chunking utility uses 700-word chunks with 100-word overlap while preserving page and section metadata;
 - a minimal React interface supports sign-in, trusted membership display, questions, answers,
   citations, and controlled fallback messages;
-- an administrator dashboard accepts approved platform-specific PDFs after checking the
+- an administrator dashboard accepts PDF, DOCX, UTF-8 TXT, and UTF-8 Markdown files after checking the
   administrator role, stores each source file privately, and saves its version, chunks, and
   local embeddings;
 - administrators can list stored versions, retire a document from retrieval, and re-index its
-  original private PDF.
+  original private source file.
+
+The October 21 multi-format phase is implemented and passes automated checks. Its SQL migration
+was applied to local Supabase without resetting data. Synthetic TXT, Markdown, and DOCX uploads
+and DOCX re-indexing succeeded; the existing synthetic PDF remains approved and listed.
+Existing chat-history and bounded follow-up changes remain uncommitted
+and are not yet backed by conversation tables.
 
 The full first RAG path is now local: Ollama embeds the question, Supabase pgvector searches only
 approved chunks authorized for the signed-in platform, tenant, and role, and `qwen3:8b` writes a
@@ -102,7 +108,7 @@ Open `http://127.0.0.1:8000/docs` for the generated API documentation.
 
 The interface supports sign-in, trusted membership selection, English or Arabic questions,
 answers, citations, controlled fallback messages, and an administrator document screen.
-The document screen validates and extracts an uploaded PDF, creates its embeddings with the local
+The document screen validates and extracts an uploaded PDF, DOCX, TXT, or Markdown file, creates its embeddings with the local
 `qwen3-embedding:0.6b` model, stores the source file in a private Supabase Storage bucket, and
 saves its document, version, citation-aware chunks, and vectors in PostgreSQL.
 
@@ -143,7 +149,8 @@ The first administrator document endpoint is:
 POST /api/v1/platforms/{platform_id}/documents
 ```
 
-It accepts one PDF plus its title, version, language, module, access level, and tenant. FastAPI
+It accepts one PDF, DOCX, UTF-8 TXT, or UTF-8 Markdown file plus its title, version, language,
+module, access level, and tenant. The maximum upload size is 10 MB. FastAPI
 verifies the signed-in user is a `platform_admin` for that exact platform and tenant before
 storing the file or its chunks.
 
@@ -160,6 +167,15 @@ Example request body:
 The chat request also requires `Authorization: Bearer <Supabase access token>`. The tenant ID
 selects one of the user's tenants; it cannot create access because FastAPI verifies it against
 the user's trusted membership before retrieval.
+
+DOCX and text formats do not provide reliable physical page numbers. Their citations use page 1
+and the nearest DOCX or Markdown heading as the section; plain TXT uses its filename as the
+section. PDF keeps actual page numbers. The original file type is saved with each version.
+
+For this local prototype, **Retire** is a reversible removal from retrieval, not permanent
+deletion. A replacement should be uploaded as a new version rather than overwrite an existing
+version. Ollama currently runs on the Windows host. Audit events are not implemented yet; an
+administrator-only API is the temporary preferred first surface before any audit UI.
 
 Run the checks with:
 

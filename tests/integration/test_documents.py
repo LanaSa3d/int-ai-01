@@ -1,6 +1,8 @@
+from io import BytesIO
 from pathlib import Path
 from uuid import UUID
 
+from docx import Document
 from fastapi.testclient import TestClient
 
 from app.ai.dependencies import get_ollama_client
@@ -22,7 +24,10 @@ VERSION_ID = UUID("55555555-5555-5555-5555-555555555555")
 
 
 class FakeDocumentStore:
+    saved_values: dict[str, object] = {}
+
     async def save(self, **_values: object) -> StoredDocument:
+        type(self).saved_values = _values
         return StoredDocument(DOCUMENT_ID, VERSION_ID, "synthetic/path.pdf")
 
     async def list_versions(self, **_values: object) -> list[DocumentVersionSummary]:
@@ -34,6 +39,7 @@ class FakeDocumentStore:
                 module="Controls",
                 version="1.0",
                 language="en",
+                file_type="pdf",
                 status="approved",
                 chunk_count=3,
             )
@@ -46,6 +52,7 @@ class FakeDocumentStore:
         return StoredDocumentSource(
             version_id=VERSION_ID,
             language="en",
+            file_type="pdf",
             storage_path="synthetic/controls.pdf",
             filename="controls.pdf",
             content=Path(PDF_PATH).read_bytes(),
@@ -65,7 +72,12 @@ class WrongSizeEmbeddingClient:
         return [[0.01, 0.02] for _text in texts]
 
 
-def upload_document(role_id: str, embedding_dependency: object = FakeEmbeddingClient):
+def upload_document(
+    role_id: str,
+    embedding_dependency: object = FakeEmbeddingClient,
+    filename: str = "controls.pdf",
+    content: bytes | None = None,
+):
     async def trusted_context() -> TrustedUserContext:
         return TrustedUserContext(
             user_id=USER_ID,
@@ -77,18 +89,19 @@ def upload_document(role_id: str, embedding_dependency: object = FakeEmbeddingCl
     app.dependency_overrides[get_document_store] = FakeDocumentStore
     app.dependency_overrides[get_ollama_client] = embedding_dependency
     try:
-        with open(PDF_PATH, "rb") as pdf_file:
-            return TestClient(app).post(
-                "/api/v1/platforms/imtithal/documents",
-                headers={"Authorization": "Bearer verified-token"},
-                data={
-                    "tenant_id": str(TENANT_ID),
-                    "title": "Synthetic IMTITHAL Controls Guide",
-                    "version": "1.0",
-                    "language": "en",
-                },
-                files={"file": ("controls.pdf", pdf_file, "application/pdf")},
-            )
+        return TestClient(app).post(
+            "/api/v1/platforms/imtithal/documents",
+            headers={"Authorization": "Bearer verified-token"},
+            data={
+                "tenant_id": str(TENANT_ID),
+                "title": "Synthetic IMTITHAL Controls Guide",
+                "version": "1.0",
+                "language": "en",
+            },
+            files={
+                "file": (filename, content if content is not None else Path(PDF_PATH).read_bytes())
+            },
+        )
     finally:
         app.dependency_overrides.clear()
 
@@ -105,6 +118,7 @@ def test_platform_admin_can_save_uploaded_pdf() -> None:
     assert body["chunk_count"] == 3
     assert body["embedded_chunk_count"] == 3
     assert body["saved"] is True
+    assert body["file_type"] == "pdf"
     assert body["chunks"][1]["section"] == "Assigning a Control Owner"
 
 
@@ -122,6 +136,39 @@ def test_document_is_not_saved_when_embedding_size_is_wrong() -> None:
     assert response.json()["detail"] == (
         "The local embedding model returned an unexpected vector size."
     )
+
+
+def test_admin_can_upload_docx_txt_and_markdown() -> None:
+    document = Document()
+    document.add_heading("Assigning a Control Owner", level=1)
+    document.add_paragraph("Assign an approved user to the control.")
+    docx_content = BytesIO()
+    document.save(docx_content)
+
+    cases = [
+        ("controls.docx", docx_content.getvalue(), "docx", "Assigning a Control Owner"),
+        ("controls.txt", "إسناد مالك الضابط".encode(), "txt", "controls"),
+        ("controls.md", b"# Controls\nAssign an approved owner.", "md", "Controls"),
+    ]
+    for filename, content, file_type, section in cases:
+        response = upload_document("platform_admin", filename=filename, content=content)
+        assert response.status_code == 200
+        assert response.json()["file_type"] == file_type
+        assert response.json()["chunks"][0]["section"] == section
+        assert FakeDocumentStore.saved_values["file_type"] == file_type
+        assert FakeDocumentStore.saved_values["file_content"] == content
+
+
+def test_upload_rejects_unknown_empty_oversize_and_unreadable_files() -> None:
+    for filename, content, expected_status in [
+        ("controls.exe", b"not a document", 415),
+        ("controls.txt", b"", 400),
+        ("controls.txt", b"a" * (10 * 1024 * 1024 + 1), 413),
+        ("controls.docx", b"not a zip", 400),
+        ("controls.txt", b"\xff", 400),
+    ]:
+        response = upload_document("platform_admin", filename=filename, content=content)
+        assert response.status_code == expected_status
 
 
 def set_admin_overrides() -> None:
@@ -182,3 +229,36 @@ def test_admin_can_reindex_document_version() -> None:
         "message": "Document version re-indexed successfully.",
         "chunk_count": 3,
     }
+
+
+def test_admin_can_reindex_markdown_with_section_metadata() -> None:
+    class MarkdownStore(FakeDocumentStore):
+        async def load_source(self, **_values: object) -> StoredDocumentSource:
+            return StoredDocumentSource(
+                version_id=VERSION_ID,
+                language="en",
+                file_type="md",
+                storage_path="synthetic/controls.md",
+                filename="controls.md",
+                content=b"# Controls\nAssign an approved owner.",
+            )
+
+        async def replace_chunks(self, **values: object) -> int:
+            chunks = values["chunks"]
+            assert isinstance(chunks, list)
+            assert chunks[0].section == "Controls"
+            return len(chunks)
+
+    set_admin_overrides()
+    app.dependency_overrides[get_document_store] = MarkdownStore
+    try:
+        response = TestClient(app).post(
+            f"/api/v1/platforms/imtithal/document-versions/{VERSION_ID}/reindex"
+            f"?tenant_id={TENANT_ID}",
+            headers={"Authorization": "Bearer verified-token"},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["chunk_count"] == 1

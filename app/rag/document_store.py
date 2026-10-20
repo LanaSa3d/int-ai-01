@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 import httpx
 
 from app.rag.chunking import DocumentChunk
+from app.rag.document_extractor import CONTENT_TYPES
 
 STORAGE_BUCKET = "approved-documents"
 
@@ -24,6 +25,7 @@ class DocumentVersionSummary:
     module: str | None
     version: str
     language: str
+    file_type: str
     status: str
     chunk_count: int
 
@@ -32,13 +34,14 @@ class DocumentVersionSummary:
 class StoredDocumentSource:
     version_id: UUID
     language: str
+    file_type: str
     storage_path: str
     filename: str
     content: bytes
 
 
 class SupabaseDocumentStore:
-    """Save one approved PDF and its chunks through the local Supabase APIs."""
+    """Save an approved document and its chunks through the local Supabase APIs."""
 
     def __init__(
         self,
@@ -64,7 +67,8 @@ class SupabaseDocumentStore:
         version: str,
         language: str,
         filename: str,
-        pdf_content: bytes,
+        file_type: str,
+        file_content: bytes,
         chunks: list[DocumentChunk],
         embeddings: list[list[float]],
     ) -> StoredDocument:
@@ -92,8 +96,8 @@ class SupabaseDocumentStore:
             )
             upload_response = await client.post(
                 storage_url,
-                headers={**headers, "Content-Type": "application/pdf", "x-upsert": "false"},
-                content=pdf_content,
+                headers={**headers, "Content-Type": CONTENT_TYPES[file_type], "x-upsert": "false"},
+                content=file_content,
             )
             upload_response.raise_for_status()
 
@@ -112,6 +116,7 @@ class SupabaseDocumentStore:
                         "p_created_by": str(created_by),
                         "p_version_label": version,
                         "p_language": language,
+                        "p_file_type": file_type,
                         "p_storage_path": storage_path,
                         "p_chunks": [
                             {
@@ -142,7 +147,7 @@ class SupabaseDocumentStore:
         params = {
             "select": (
                 "id,title,module,document_versions("
-                "id,version_label,language,approval_status,document_chunks(count))"
+                "id,version_label,language,file_type,approval_status,document_chunks(count))"
             ),
             "platform_id": f"eq.{platform_id}",
             "tenant_id": f"eq.{tenant_id}",
@@ -207,7 +212,7 @@ class SupabaseDocumentStore:
     ) -> StoredDocumentSource:
         headers = self._headers()
         params = {
-            "select": "id,language,storage_path,documents!inner(platform_id,tenant_id)",
+            "select": "id,language,file_type,storage_path,documents!inner(platform_id,tenant_id)",
             "id": f"eq.{version_id}",
             "documents.platform_id": f"eq.{platform_id}",
             "documents.tenant_id": f"eq.{tenant_id}",
@@ -237,6 +242,7 @@ class SupabaseDocumentStore:
         return StoredDocumentSource(
             version_id=UUID(str(row["id"])),
             language=str(row["language"]),
+            file_type=str(row["file_type"]),
             storage_path=storage_path,
             filename=storage_path.rsplit("/", maxsplit=1)[-1],
             content=download_response.content,
@@ -311,6 +317,7 @@ class SupabaseDocumentStore:
                 module=str(module) if module is not None else None,
                 version=str(version["version_label"]),
                 language=str(version["language"]),
+                file_type=str(version["file_type"]),
                 status=str(version["approval_status"]),
                 chunk_count=chunk_count,
             )

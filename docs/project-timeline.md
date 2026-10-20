@@ -8,6 +8,14 @@
 
 **Development approach:** Build a small working path early, then improve and secure it each week.
 
+**Current update (October 21, 2026):** The dates below are the original proposed schedule, not
+a claim that every listed feature is finished. The local RAG path, PDF administration, and React
+interface exist. Multi-format ingestion is implemented, automated checks pass, and the new
+Supabase migration and synthetic uploads were verified locally. Browser-local chat history and
+bounded follow-ups are partial; database conversations, feedback/audit, evaluation, final Docker
+delivery, and handover remain. The next focused phase is
+database-backed conversations.
+
 This is a seven-week project plan, not an internship-long plan. It starts the RAG implementation in Week 2 so APTWatch can review working logic early instead of waiting until the final weeks.
 
 ## Timeline overview
@@ -22,7 +30,7 @@ gantt
     Requirements and FastAPI foundation       :done, w1, 2026-08-10, 7d
 
     section Early working path
-    First RAG logic and synthetic demo         :active, w2, 2026-08-17, 7d
+    First RAG logic and synthetic demo         :done, w2, 2026-08-17, 7d
 
     section Secure implementation
     Supabase data and access control            :w3, 2026-08-24, 7d
@@ -39,12 +47,12 @@ gantt
 | Week | Dates | What will be built | What APTWatch can review | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Aug 10-16 | Requirements, architecture, platform configuration, FastAPI foundation, health endpoints, and initial tests | Project structure, architecture, separate IMTITHAL/EMDAD configurations, and test results | Complete |
-| 2 | Aug 17-23 | First small RAG flow: request/response models, query orchestrator, simple synthetic retrieval, citations, fallback, and tests | A question enters the API, finds a synthetic platform-specific passage, and returns a cited answer or safe fallback | In progress |
-| 3 | Aug 24-30 | Supabase schema, Auth context, platforms, tenants, roles, memberships, Row Level Security, and access tests | A user can access an allowed tenant while cross-tenant and wrong-platform access are blocked | Planned |
-| 4 | Aug 31-Sep 6 | Document upload, versioning, parsing, chunking, metadata, local Ollama embeddings, pgvector, and filtered retrieval | Synthetic IMTITHAL and EMDAD documents are uploaded and searched without platform or tenant mixing | Replanned |
-| 5 | Sep 7-13 | Local Ollama grounded generation, Arabic/English prompts, evidence threshold, citations, refusal, bounded follow-ups, and prompt-injection tests | Supported questions return cited answers; unsupported and wrong-platform questions safely refuse | In progress |
-| 6 | Sep 14-20 | Minimum React chat and administration pages, login, Arabic RTL layout, English layout, citations, upload, delete, and re-index | Reviewers use the browser interface for the required chat and document-management paths | Planned |
-| 7 | Sep 21-27 | Evaluation suite, security tests, redacted audit logs, Docker, final documentation, fixes, and protected review deployment | Complete acceptance demonstration and handover package | Planned |
+| 2 | Aug 17-23 | First small RAG flow: request/response models, query orchestrator, simple synthetic retrieval, citations, fallback, and tests | A question enters the API, finds a synthetic platform-specific passage, and returns a cited answer or safe fallback | Complete |
+| 3 | Aug 24-30 | Supabase schema, Auth context, platforms, tenants, roles, memberships, Row Level Security, and access tests | A user can access an allowed tenant while cross-tenant and wrong-platform access are blocked | Complete |
+| 4 | Aug 31-Sep 6 | Document upload, versioning, parsing, chunking, metadata, local Ollama embeddings, pgvector, and filtered retrieval | Synthetic IMTITHAL and EMDAD documents are uploaded and searched without platform or tenant mixing | PDF path complete; other formats await live verification |
+| 5 | Sep 7-13 | Local Ollama grounded generation, Arabic/English prompts, evidence threshold, citations, refusal, bounded follow-ups, and prompt-injection tests | Supported questions return cited answers; unsupported and wrong-platform questions safely refuse | Core path complete; follow-up storage partial |
+| 6 | Sep 14-20 | Minimum React chat and administration pages, login, Arabic RTL layout, English layout, citations, upload, delete, and re-index | Reviewers use the browser interface for the required chat and document-management paths | Interface and retire/re-index present; permanent deletion undecided |
+| 7 | Sep 21-27 | Evaluation suite, security tests, redacted audit logs, Docker, final documentation, fixes, and protected review deployment | Complete acceptance demonstration and handover package | Remaining |
 
 ## When the RAG logic is implemented
 

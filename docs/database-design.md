@@ -11,7 +11,7 @@ The database runs on this computer through Supabase and Docker. The SQL migratio
 | `roles` | Lists the roles a user may have, such as platform administrator or platform user. |
 | `platform_memberships` | Connects an authenticated user to one platform, tenant, and role. This is trusted access information. |
 | `documents` | Stores a document's platform, tenant scope, module, title, and allowed roles. |
-| `document_versions` | Keeps each uploaded version, language, file type, storage path, and approval status. |
+| `document_versions` | Keeps each uploaded version, language, actual file type, storage path, and approval status. |
 | `document_chunks` | Stores small searchable pieces of an approved version, citation information, and a local embedding. |
 
 ## How they connect
@@ -45,6 +45,13 @@ Example: if Lana is a platform user for Tenant A in IMTITHAL, her membership per
 - `supabase/seed.sql` inserts only synthetic platform and prototype role names.
 
 The migration was applied, checked with the Supabase database linter, and rebuilt successfully using `npx supabase db reset`.
+
+The October 21 migration `20261021090000_multiformat_documents.sql` extends the private Storage
+bucket's MIME allowlist and the transactional `save_ingested_document` function to record PDF,
+DOCX, TXT, or Markdown as the actual `file_type`. Existing document and chunk rows are untouched.
+The migration has not yet been applied locally because Docker Desktop's engine was unavailable
+at the time of the automated checks; do not claim it has run until `npx supabase migration up`
+and a real upload both succeed.
 
 ## Trusted context endpoint
 
