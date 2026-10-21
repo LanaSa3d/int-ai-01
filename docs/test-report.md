@@ -31,3 +31,13 @@
 
 Tests use synthetic content and local services. They do not establish production accuracy,
 capacity, availability, regulatory compliance, or resistance to every possible adversarial input.
+
+## Final artifact verification
+
+- Seven final DOCX files were exported through installed Microsoft Word to PDF and inspected as
+  page contact sheets. The packaged LibreOffice renderer could not run because LibreOffice is not
+  installed; Word export was used as the documented equivalent rendering path.
+- Matching final PDFs were generated from the same Markdown sources.
+- The final presentation is the already rendered and reviewed October 21 deck under the final
+  submission filename.
+- The final ZIP is reopened, checked for excluded local files, and hashed during packaging.

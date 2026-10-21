@@ -21,16 +21,16 @@ This register maps the 27 deliverables in the approved project brief to the fina
 | D015 | EMDAD sample knowledge | `sample_data/documents/emdad/` | Complete |
 | D016 | Automated tests | `tests/` | Complete |
 | D017 | Evaluation dataset | `evaluation/cases.json` | Complete |
-| D018 | Evaluation report | `docs/evaluation-report.md` and `output/pdf/INT-AI-01_Evaluation_Report_2026-10-21.pdf` | Complete |
-| D019 | Security test report | `docs/security-test-report.md` | Complete |
+| D018 | Evaluation report | `docs/evaluation-report.md`, DOCX, and `output/pdf/INT-AI-01_Evaluation_Report_2026-10-21.pdf` | Complete |
+| D019 | Security test report | `docs/security-test-report.md`, DOCX, and final PDF | Complete |
 | D020 | API documentation | Swagger and `docs/api-guide.md` | Complete |
-| D021 | Installation guide | `docs/setup-guide.md` | Complete |
+| D021 | Installation guide | `docs/installation-guide.md` and combined DOCX/PDF guide | Complete |
 | D022 | Administrator guide | `docs/administrator-guide.md` | Complete |
 | D023 | User guide | `docs/user-guide.md` | Complete |
-| D024 | Technical report | `docs/technical-report.md` | Complete |
-| D025 | Final presentation | `output/presentation/INT-AI-01_Weekly_Progress_2026-10-21.pptx` and `output/pdf/INT-AI-01_Weekly_Presentation_Guide_2026-10-21.pdf` | Complete |
-| D026 | Demonstration recording | Not included; live demonstration already delivered | External evidence |
-| D027 | Final repository export | `C:\Users\lanaa\Desktop\INT-AI-01_Final_Repository_2026-10-21.zip` | Complete |
+| D024 | Technical report | `docs/technical-report.md`, `output/documents/INT-AI-01_Final_Technical_Report_2026-10-21.docx`, and matching PDF | Complete |
+| D025 | Final presentation | `output/presentation/INT-AI-01_Final_Presentation_2026-10-21.pptx` and matching PDF guide | Complete |
+| D026 | Demonstration recording | `docs/final-demonstration-guide.md` is ready; final narrated MP4 is not recorded | Externally blocked |
+| D027 | Final repository export | `output/submission/INT-AI-01_Final_Source_2026-10-21.zip` | Complete after final packaging |
 
 ## Internal-use notice
 
