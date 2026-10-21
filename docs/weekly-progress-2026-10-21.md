@@ -180,3 +180,13 @@ similarities were 0.4878 and 0.6546. The wrong-platform and unsupported results 
 returned 403 before retrieval. Deterministic tests cover indirect injection and prove that the
 application builds citations from retrieval metadata rather than model text. See
 `docs/evaluation-report.md` for the full table and limitations. Docker delivery is next.
+
+## Docker delivery completed
+
+`compose.yaml` builds FastAPI from the root `Dockerfile` and React from
+`frontend/Dockerfile`. Both images have health checks. Local Supabase stays under the Supabase CLI
+so its existing Auth, Storage, migrations, and persistent volumes remain intact. Ollama stays on
+Windows so its two downloaded models are reused. The API container reaches both through
+`host.docker.internal`. Secrets come from the ignored `.env`; no tracked Compose value or image
+contains the backend key. Startup, shutdown, restart, health, and persistence instructions are in
+`docs/docker-delivery.md`. Final documentation and presentation are next.

@@ -1,0 +1,37 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: production
+      APP_LOG_LEVEL: INFO
+      APP_PLATFORM_CONFIG_DIR: /app/configs/platforms
+      APP_OLLAMA_BASE_URL: http://host.docker.internal:11434
+      APP_OLLAMA_CHAT_MODEL: qwen3:8b
+      APP_OLLAMA_EMBEDDING_MODEL: qwen3-embedding:0.6b
+      APP_OLLAMA_TIMEOUT_SECONDS: 120
+      APP_RETRIEVAL_TOP_K: 5
+      APP_RETRIEVAL_MIN_SIMILARITY: 0.45
+      APP_SUPABASE_URL: http://host.docker.internal:54321
+      APP_SUPABASE_PUBLISHABLE_KEY: ${APP_SUPABASE_PUBLISHABLE_KEY:?Set in ignored .env}
+      APP_SUPABASE_SECRET_KEY: ${APP_SUPABASE_SECRET_KEY:?Set in ignored .env}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://127.0.0.1:8000/api/v1
+        VITE_SUPABASE_URL: http://127.0.0.1:54321
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${APP_SUPABASE_PUBLISHABLE_KEY:?Set in ignored .env}
+    ports:
+      - "5174:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

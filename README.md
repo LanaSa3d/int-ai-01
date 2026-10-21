@@ -56,6 +56,11 @@ cross-language answers, fallback, access denials, and direct injection. Run
 `.venv\Scripts\python.exe -m scripts.run_evaluation` with the local services available. Detailed
 results stay under ignored `tmp/`; the reviewed summary is in `docs/evaluation-report.md`.
 
+Docker delivery is available in `compose.yaml`. It runs the production FastAPI and React builds,
+while the existing Supabase CLI stack and Ollama models remain on the Windows host. Start Supabase,
+then run `docker compose up --build -d`. See `docs/docker-delivery.md` for health checks,
+persistent-data behavior, and shutdown commands.
+
 For this laptop, INT-AI-01 React is running at `http://127.0.0.1:5174` because port 5173 is
 occupied by an unrelated application. FastAPI remains at `http://127.0.0.1:8000`.
 
