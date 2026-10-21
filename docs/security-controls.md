@@ -23,6 +23,10 @@ Conversations belong to one authenticated user, platform, and tenant. The server
 recent messages. Cross-platform and cross-tenant attempts fail before retrieval. Fallback answers
 cannot carry citations.
 
+Deleting history uses the same four-part scope: conversation ID, authenticated user, platform, and
+tenant. The service credential performs the database action only after FastAPI verifies membership.
+Related messages, citations, and feedback are removed by database cascade.
+
 ## Audit redaction
 
 Audit events contain identifiers, event type, result, duration, and time. They never contain

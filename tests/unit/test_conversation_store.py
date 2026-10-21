@@ -88,3 +88,25 @@ async def test_exchange_sends_verified_citations_to_atomic_rpc() -> None:
     assert payload["p_tenant_id"] == str(TENANT)
     assert payload["p_citations"][0]["page"] == 2
     assert "test-secret" not in request.content.decode()
+
+
+@pytest.mark.asyncio
+async def test_delete_filters_by_complete_trusted_scope() -> None:
+    captured: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(200, json=[{"id": str(CONVERSATION)}])
+
+    store = SupabaseConversationStore(
+        "http://localhost:54321", "test-secret", httpx.MockTransport(respond)
+    )
+    deleted = await store.delete(CONVERSATION, USER, "imtithal", TENANT)
+
+    assert deleted is True
+    request = captured[0]
+    assert request.method == "DELETE"
+    assert request.url.params["id"] == f"eq.{CONVERSATION}"
+    assert request.url.params["user_id"] == f"eq.{USER}"
+    assert request.url.params["platform_id"] == "eq.imtithal"
+    assert request.url.params["tenant_id"] == f"eq.{TENANT}"

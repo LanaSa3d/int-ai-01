@@ -24,6 +24,7 @@ NOW = datetime.now(UTC)
 
 class FakeStore:
     saved: list[tuple[str, ChatAnswer]] = []
+    deleted = False
 
     async def create(self, user_id: UUID, platform_id: str, tenant_id: UUID):
         assert (user_id, platform_id, tenant_id) == (USER, "imtithal", TENANT)
@@ -58,6 +59,16 @@ class FakeStore:
         )
         assert language == "en"
         self.saved.append((question, answer))
+
+    async def delete(
+        self, conversation_id: UUID, user_id: UUID, platform_id: str, tenant_id: UUID
+    ) -> bool:
+        if (conversation_id, user_id, platform_id, tenant_id) != (
+            CONVERSATION, USER, "imtithal", TENANT
+        ):
+            return False
+        type(self).deleted = True
+        return True
 
 
 class FakeActivity:
@@ -154,6 +165,28 @@ def test_other_user_or_workspace_cannot_load_conversation() -> None:
         )
         assert response.status_code == 404
         assert query.status_code == 404
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_delete_conversation_uses_trusted_scope() -> None:
+    setup()
+    FakeStore.deleted = False
+    try:
+        response = client.delete(
+            f"/api/v1/platforms/imtithal/conversations/{CONVERSATION}?tenant_id={TENANT}"
+        )
+        assert response.status_code == 204
+        assert FakeStore.deleted is True
+    finally:
+        app.dependency_overrides.clear()
+
+    setup(user_id=OTHER_USER)
+    try:
+        response = client.delete(
+            f"/api/v1/platforms/imtithal/conversations/{CONVERSATION}?tenant_id={TENANT}"
+        )
+        assert response.status_code == 404
     finally:
         app.dependency_overrides.clear()
 

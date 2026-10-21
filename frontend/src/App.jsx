@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api/v1";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -436,6 +436,32 @@ export default function App() {
     }
   }
 
+  async function deleteRemoteChat(chat) {
+    if (busy || !window.confirm(`Delete "${chat.title}" and all of its messages?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${API_URL}/platforms/${membership.platform_id}/conversations/${chat.id}?tenant_id=${membership.tenant_id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        const body = await response.json();
+        throw new Error(readableError(response.status, body));
+      }
+      setRemoteChats((current) => current.filter((item) => item.id !== chat.id));
+      if (activeChatSource === "remote" && activeChatId === chat.id) {
+        setActiveChatId(null);
+        setRemoteMessages([]);
+        setQuestion(SAMPLE_QUESTIONS[membership.platform_id] ?? "");
+      }
+    } catch (caughtError) {
+      setError(caughtError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveFeedback(messageId, rating) {
     if (busy || activeChatSource !== "remote" || !activeChatId) return;
     setBusy(true);
@@ -503,7 +529,7 @@ export default function App() {
         <div className="chat-history-nav">
           <div className="chat-history-heading"><span>Chats</span><button type="button" onClick={newChat} disabled={busy} title="New chat" aria-label="New chat">＋</button></div>
           <div className="chat-history-list">
-            {remoteChats.map((chat) => <button type="button" key={chat.id} className={`chat-history-item ${activeChatSource === "remote" && chat.id === activeChatId && activeView === "chat" ? "active" : ""}`} onClick={() => openRemoteChat(chat.id)} disabled={busy} title={chat.title}>{chat.title}</button>)}
+            {remoteChats.map((chat) => <div className={`chat-history-row ${activeChatSource === "remote" && chat.id === activeChatId && activeView === "chat" ? "active" : ""}`} key={chat.id}><button type="button" className="chat-history-item" onClick={() => openRemoteChat(chat.id)} disabled={busy} title={chat.title}>{chat.title}</button><button type="button" className="chat-delete-button" onClick={() => deleteRemoteChat(chat)} disabled={busy} title="Delete chat" aria-label={`Delete ${chat.title}`}><Trash2 size={14} strokeWidth={1.8} /></button></div>)}
             {remoteChats.length === 0 && <span className="chat-history-empty">No saved chats yet</span>}
           </div>
           {chats.length > 0 && <><div className="chat-history-heading"><span>Earlier on this device</span></div><div className="chat-history-list">{chats.map((chat) => <button type="button" key={chat.id} className={`chat-history-item ${activeChatSource === "local" && chat.id === activeChatId && activeView === "chat" ? "active" : ""}`} onClick={() => openChat(chat.id)} disabled={busy} title={chat.title}>{chat.title}</button>)}</div></>}

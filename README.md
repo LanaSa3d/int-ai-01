@@ -65,6 +65,9 @@ Final handover guides are under `docs/`: setup, API, user, administrator, securi
 evaluation, test report, known limitations, Docker delivery, demonstration checklist, architecture,
 database design, timeline, and the final project summary.
 
+Saved conversations can be permanently deleted from the chat sidebar. The API verifies the owner,
+platform, and tenant together before PostgreSQL cascades to messages, citations, and feedback.
+
 For this laptop, INT-AI-01 React is running at `http://127.0.0.1:5174` because port 5173 is
 occupied by an unrelated application. FastAPI remains at `http://127.0.0.1:8000`.
 

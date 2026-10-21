@@ -87,6 +87,25 @@ class SupabaseConversationStore:
         rows = response.json()
         return ConversationDetail.model_validate(rows[0]) if rows else None
 
+    async def delete(
+        self, conversation_id: UUID, user_id: UUID, platform_id: str, tenant_id: UUID
+    ) -> bool:
+        """Delete one conversation only when every trusted scope field matches."""
+        async with httpx.AsyncClient(base_url=self.base_url, transport=self.transport) as client:
+            response = await client.delete(
+                "/rest/v1/conversations",
+                headers=self._headers(return_rows=True),
+                params={
+                    "id": f"eq.{conversation_id}",
+                    "user_id": f"eq.{user_id}",
+                    "platform_id": f"eq.{platform_id}",
+                    "tenant_id": f"eq.{tenant_id}",
+                    "select": "id",
+                },
+            )
+            response.raise_for_status()
+        return bool(response.json())
+
     async def recent_questions(self, conversation_id: UUID) -> list[str]:
         async with httpx.AsyncClient(base_url=self.base_url, transport=self.transport) as client:
             response = await client.get(

@@ -198,3 +198,11 @@ test, limitation, demonstration, and final-summary guides. The four visible deci
 explicit: retire preserves history instead of permanent deletion; replace creates a new version;
 Ollama stays on Windows; audit events are administrator API only. The final presentation package
 summarizes the finished project and provides a natural live-demo script and backup plan.
+
+## Acceptance and evaluation gap closure
+
+Saved chats now have a confirmed delete action. FastAPI matches the authenticated owner, platform,
+and tenant before deleting; PostgreSQL cascades to messages, citations, and feedback, while a
+redacted audit event remains. The benchmark records now follow the project specification fields,
+and the evaluation report maps all 30 required test cases and all 23 acceptance criteria. The
+automated suite contains 67 passing tests after adding scoped deletion coverage.

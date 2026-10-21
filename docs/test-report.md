@@ -4,7 +4,7 @@
 
 ## Automated checks
 
-- Pytest: 65 passed. One Starlette/FastAPI test-client deprecation warning came from a third-party
+- Pytest: 67 passed. One Starlette/FastAPI test-client deprecation warning came from a third-party
   dependency and was not a failure.
 - Ruff: all checks passed.
 - mypy: no issues in 35 checked Python source files.
@@ -23,6 +23,7 @@
 - Saved IMTITHAL feedback persisted after reopening its conversation.
 - Administrator audit returned only approved metadata fields.
 - IMTITHAL and EMDAD conversation histories remained isolated.
+- Conversation deletion tests verified full user, platform, and tenant filtering before cascade.
 
 ## Coverage boundaries
 

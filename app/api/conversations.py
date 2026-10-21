@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from app.ai.dependencies import get_ollama_client
 from app.ai.ollama import OllamaClient
@@ -98,6 +98,34 @@ async def load_conversation(
     if conversation is None:
         raise HTTPException(status_code=404, detail="Conversation not found in this workspace.")
     return conversation
+
+
+@router.delete(
+    "/platforms/{platform_id}/conversations/{conversation_id}",
+    status_code=204,
+)
+async def delete_conversation(
+    platform_id: str,
+    conversation_id: UUID,
+    tenant_id: UUID,
+    context: Annotated[TrustedUserContext, Depends(get_trusted_user_context)],
+    store: Annotated[SupabaseConversationStore, Depends(get_conversation_store)],
+    activity: Annotated[ActivityStore, Depends(get_activity_store)],
+) -> Response:
+    require_membership(context, platform_id, tenant_id)
+    try:
+        deleted = await store.delete(
+            conversation_id, context.user_id, platform_id, tenant_id
+        )
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Conversation not found in this workspace.")
+        await activity.record(
+            context.user_id, platform_id, tenant_id,
+            "conversation_delete", "deleted", None, perf_counter(),
+        )
+    except httpx.HTTPError as error:
+        raise storage_error(error) from error
+    return Response(status_code=204)
 
 
 @router.post(

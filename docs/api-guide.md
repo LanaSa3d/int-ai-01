@@ -21,10 +21,13 @@ endpoint does not persist a conversation.
 - `POST /api/v1/platforms/{platform_id}/conversations` creates a scoped conversation.
 - `GET /api/v1/platforms/{platform_id}/conversations` lists the signed-in user's chats.
 - `GET /api/v1/platforms/{platform_id}/conversations/{id}` loads messages and feedback.
+- `DELETE /api/v1/platforms/{platform_id}/conversations/{id}` permanently deletes one owned chat.
 - `POST /api/v1/platforms/{platform_id}/conversations/{id}/query` answers and saves an exchange.
 
 The query endpoint loads at most six recent messages and uses earlier user questions only for
-reference resolution. Client-supplied history cannot replace stored history.
+reference resolution. Client-supplied history cannot replace stored history. Deletion requires the
+same authenticated user, platform, and tenant scope. Database cascades remove that chat's messages,
+citations, and feedback; a redacted deletion event remains in the immutable audit log.
 
 ## Feedback and audit
 

@@ -70,6 +70,12 @@ role. It checks conversation ownership and scope before inserting a question, an
 server's verified citations. A fallback cannot carry citations. Browser users have read-only
 RLS access to their own active workspace conversations; no direct browser write policy exists.
 
+Conversation deletion is exposed only through FastAPI. The backend deletion query matches the
+conversation ID, authenticated user ID, platform, and tenant together. PostgreSQL cascades the
+delete to messages, citations, and feedback. Migration
+`20261021130000_conversation_deletion_audit.sql` permits a redacted `conversation_delete` audit
+event while the audit row's conversation reference becomes null after the cascade.
+
 `20261021110000_feedback_audit.sql` adds feedback and append-only audit events. Authenticated
 users can read only feedback for their own visible assistant messages; only active platform
 administrators can read audit events for their platform and tenant. Browser clients cannot write
