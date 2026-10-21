@@ -14,7 +14,8 @@ interface exist. Multi-format ingestion is implemented, automated checks pass, a
 Supabase migration and synthetic uploads were verified locally. Database-backed conversations,
 messages, citations, bounded follow-ups, and RLS isolation are now verified locally too. Earlier
 browser-only chats remain separate. Feedback and redacted, append-only audit events are now
-implemented and locally verified. Evaluation, final Docker delivery, and handover remain.
+implemented and locally verified. The bilingual evaluation and security suite passed all nine
+live cases and deterministic injection/citation tests. Final Docker delivery and handover remain.
 
 This is a seven-week project plan, not an internship-long plan. It starts the RAG implementation in Week 2 so APTWatch can review working logic early instead of waiting until the final weeks.
 

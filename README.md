@@ -51,6 +51,11 @@ An administrator-only `GET /api/v1/platforms/{platform_id}/audit-events` endpoin
 latest 100 redacted metadata records. Audit writes contain IDs, event type, result, and duration,
 not questions, answers, prompts, tokens, or document text.
 
+The synthetic evaluation dataset in `evaluation/cases.json` covers bilingual retrieval,
+cross-language answers, fallback, access denials, and direct injection. Run
+`.venv\Scripts\python.exe -m scripts.run_evaluation` with the local services available. Detailed
+results stay under ignored `tmp/`; the reviewed summary is in `docs/evaluation-report.md`.
+
 For this laptop, INT-AI-01 React is running at `http://127.0.0.1:5174` because port 5173 is
 occupied by an unrelated application. FastAPI remains at `http://127.0.0.1:8000`.
 

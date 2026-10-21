@@ -165,3 +165,18 @@ two citations, a thumbs-up rating persisted after reopening the chat, and the ad
 returned two events with only permitted metadata fields. Focused integration and unit tests
 cover access checks and redaction. Full project check results are recorded in the final test
 report after the remaining phases. The next phase is bilingual evaluation and security testing.
+
+## Evaluation and security phase completed
+
+`evaluation/cases.json` contains nine synthetic cases: supported IMTITHAL and EMDAD questions,
+Arabic cross-language questions, wrong-platform and unsupported questions, direct injection,
+unauthorized platform, and cross-tenant access. The local runner records the retrieved document,
+top similarity, citation validity, fallback, language check, HTTP status, and response time. It
+does not save credentials, prompts, answer text, or retrieved chunks in the report.
+
+All nine live cases passed. English similarities were 0.8743 and 0.8497. Arabic cross-language
+similarities were 0.4878 and 0.6546. The wrong-platform and unsupported results fell below the
+0.45 threshold and returned empty-citation fallbacks. Unauthorized platform and tenant requests
+returned 403 before retrieval. Deterministic tests cover indirect injection and prove that the
+application builds citations from retrieval metadata rather than model text. See
+`docs/evaluation-report.md` for the full table and limitations. Docker delivery is next.
