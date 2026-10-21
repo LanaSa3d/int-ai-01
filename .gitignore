@@ -22,3 +22,6 @@ tmp/
 .codex-finalizer/
 ~$*.pptx
 output/presentation/INT-AI-01_Weekly_Progress_Interface_2026-09-07.pptx
+output/final-handover/
+output/submission/*.zip
+output/submission/SHA256SUMS.txt
