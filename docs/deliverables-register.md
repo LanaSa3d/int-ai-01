@@ -6,31 +6,31 @@ This register maps the 27 deliverables in the approved project brief to the fina
 | --- | --- | --- | --- |
 | D001 | Requirements | `docs/requirements.md` | Complete |
 | D002 | Architecture | `docs/architecture.md` | Complete |
-| D003 | Source repository | Application, frontend, migrations, tests | Complete |
-| D004 | Backend API | `app/` and Swagger | Complete |
-| D005 | Chat interface | `frontend/` | Complete |
-| D006 | Administration interface | Knowledge Base screen | Complete |
-| D007 | Ingestion | PDF, DOCX, TXT, Markdown extraction | Complete |
-| D008 | Vector database | Supabase PostgreSQL with pgvector | Complete |
-| D009 | Platform retrieval | Filtered SQL function | Complete |
-| D010 | Tenant retrieval | Filtered SQL function and tests | Complete |
-| D011 | Authentication | Supabase Auth and trusted memberships | Complete |
+| D003 | Source repository | `app/`, `frontend/`, `supabase/`, `tests/` | Complete |
+| D004 | Backend API | `app/` and `http://127.0.0.1:8000/docs` | Complete |
+| D005 | Chat interface | `frontend/src/App.jsx` | Complete |
+| D006 | Administration interface | React Knowledge Base screen | Complete |
+| D007 | Ingestion | `app/rag/document_extractor.py` | Complete |
+| D008 | Vector database | Supabase migrations and pgvector | Complete |
+| D009 | Platform retrieval | `20260924100000_filtered_vector_search.sql` | Complete |
+| D010 | Tenant retrieval | Filtered SQL migration and security tests | Complete |
+| D011 | Authentication | `app/auth/` and Supabase memberships | Complete |
 | D012 | Arabic and English prompts | `app/ai/prompts.py` | Complete |
-| D013 | Docker delivery | Dockerfiles, `compose.yaml`, guide | Complete |
-| D014 | IMTITHAL sample knowledge | Synthetic controls guide | Complete |
-| D015 | EMDAD sample knowledge | Synthetic procurement guide | Complete |
+| D013 | Docker delivery | `Dockerfile`, `frontend/Dockerfile`, `compose.yaml` | Complete |
+| D014 | IMTITHAL sample knowledge | `sample_data/documents/imtithal/` | Complete |
+| D015 | EMDAD sample knowledge | `sample_data/documents/emdad/` | Complete |
 | D016 | Automated tests | `tests/` | Complete |
 | D017 | Evaluation dataset | `evaluation/cases.json` | Complete |
-| D018 | Evaluation report | `docs/evaluation-report.md` and PDF | Complete |
+| D018 | Evaluation report | `docs/evaluation-report.md` and `output/pdf/INT-AI-01_Evaluation_Report_2026-10-21.pdf` | Complete |
 | D019 | Security test report | `docs/security-test-report.md` | Complete |
 | D020 | API documentation | Swagger and `docs/api-guide.md` | Complete |
 | D021 | Installation guide | `docs/setup-guide.md` | Complete |
 | D022 | Administrator guide | `docs/administrator-guide.md` | Complete |
 | D023 | User guide | `docs/user-guide.md` | Complete |
 | D024 | Technical report | `docs/technical-report.md` | Complete |
-| D025 | Final presentation | `output/presentation/` and PDF guide | Complete |
+| D025 | Final presentation | `output/presentation/INT-AI-01_Weekly_Progress_2026-10-21.pptx` and `output/pdf/INT-AI-01_Weekly_Presentation_Guide_2026-10-21.pdf` | Complete |
 | D026 | Demonstration recording | Not included; live demonstration already delivered | External evidence |
-| D027 | Final repository export | Generated ZIP listed in final handover | Complete at handover |
+| D027 | Final repository export | `C:\Users\lanaa\Desktop\INT-AI-01_Final_Repository_2026-10-21.zip` | Complete |
 
 ## Internal-use notice
 

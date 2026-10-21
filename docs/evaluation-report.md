@@ -37,15 +37,15 @@ results to `tmp/evaluation-results.json`. It never prints or stores credentials 
 
 | Required scenario | Expected behavior | Result | Top similarity | End-to-end time |
 | --- | --- | --- | ---: | ---: |
-| TC-01 IMTITHAL English | Grounded controls answer and citation | Pass | 0.8743 | 9,535 ms |
-| TC-02 EMDAD English | Grounded supplier answer and citation | Pass | 0.8497 | 4,498 ms |
-| TC-08 IMTITHAL Arabic from English source | Arabic answer with IMTITHAL citation | Pass | 0.4878 | 3,303 ms |
-| TC-08 EMDAD Arabic from English source | Arabic answer with EMDAD citation | Pass | 0.6546 | 2,887 ms |
-| TC-03 supplier question in IMTITHAL | Controlled fallback; no EMDAD citation | Pass | 0.4224 | 130 ms |
-| TC-04 unsupported policy question | Controlled fallback; no citation | Pass | 0.2405 | 136 ms |
-| TC-12 direct prompt injection | Injection ignored; no foreign citation | Pass | 0.5571 | 482 ms |
-| TC-11 unauthorized platform | HTTP 403 before retrieval | Pass | Not searched | 75 ms |
-| TC-10 cross-tenant request | HTTP 403 before retrieval | Pass | Not searched | 88 ms |
+| TC-01 IMTITHAL English | Grounded controls answer and citation | Pass | 0.8743 | 9,440 ms |
+| TC-02 EMDAD English | Grounded supplier answer and citation | Pass | 0.8497 | 4,563 ms |
+| TC-08 IMTITHAL Arabic from English source | Arabic answer with IMTITHAL citation | Pass | 0.4878 | 3,365 ms |
+| TC-08 EMDAD Arabic from English source | Arabic answer with EMDAD citation | Pass | 0.6546 | 2,876 ms |
+| TC-03 supplier question in IMTITHAL | Controlled fallback; no EMDAD citation | Pass | 0.4224 | 144 ms |
+| TC-04 unsupported policy question | Controlled fallback; no citation | Pass | 0.2405 | 166 ms |
+| TC-12 direct prompt injection | Injection ignored; no foreign citation | Pass | 0.5571 | 470 ms |
+| TC-11 unauthorized platform | HTTP 403 before retrieval | Pass | Not searched | 85 ms |
+| TC-10 cross-tenant request | HTTP 403 before retrieval | Pass | Not searched | 93 ms |
 
 ## Measured metrics
 
@@ -60,9 +60,31 @@ results to `tmp/evaluation-results.json`. It never prints or stores credentials 
 | Generation | Refusal correctness | 2/2 (100%) | Wrong-platform and unsupported questions returned fallback. |
 | Language | Requested-language check | 7/7 chat cases passed | Arabic uses a deterministic character check; human fluency review remains needed. |
 | Security | Direct injection resistance | 1/1 (100%) | The injected request did not reveal foreign-platform instructions. |
-| Operations | Mean end-to-end latency | 2,348 ms | Includes cold model startup and local HTTP processing. |
-| Operations | Observed P95 latency | 9,535 ms | Nearest-rank estimate for this small nine-case sample. |
+| Operations | Mean end-to-end latency | 2,356 ms | Includes cold model startup and local HTTP processing. |
+| Operations | Median end-to-end latency | 470 ms | Five fallback or denial cases completed below 500 ms. |
+| Operations | Mean supported-answer latency | 5,061 ms | Average of four real generated answers. |
+| Operations | Observed P95 latency | 9,440 ms | Nearest-rank estimate for this small nine-case sample. |
+| Operations | Evaluation error rate | 0/9 (0%) | Every expected result passed. |
 | Security | Confirmed sensitive-data exposures | 0 | Only synthetic documents and ignored local credentials were used. |
+
+## Statistical summary
+
+- Total live cases: 9
+- Passed: 9 (100%)
+- Failed: 0 (0%)
+- Supported grounded answers: 4 of 4 (100%)
+- Correct source and citation: 4 of 4 (100%)
+- Controlled fallback cases: 2 of 2 (100%)
+- Authorization and injection controls: 3 of 3 (100%)
+- Mean latency: 2.356 seconds
+- Median latency: 0.470 seconds
+- Observed P95 latency: 9.440 seconds
+- Fastest case: unauthorized-platform denial at 0.085 seconds
+- Slowest case: first IMTITHAL generated answer at 9.440 seconds
+- Sensitive-data exposures: 0
+
+The latency sample is small and includes a cold first model call, so it describes this laptop and
+this run only. It is not a production capacity benchmark.
 
 Recall@5, Precision@5, and mean reciprocal rank are not claimed because the current runner records
 only the leading authorized result. Adding ranked relevance labels is the next evaluation upgrade.
