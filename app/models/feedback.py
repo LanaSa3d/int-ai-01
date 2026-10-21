@@ -22,7 +22,7 @@ class FeedbackRecord(BaseModel):
 class AuditEvent(BaseModel):
     id: int
     actor_user_id: UUID | None
-    event_type: Literal["answer", "feedback", "conversation_delete"]
+    event_type: Literal["answer", "feedback", "conversation_delete", "document_delete"]
     result: Literal["answered", "fallback", "recorded", "deleted"]
     conversation_id: UUID | None
     duration_ms: int | None

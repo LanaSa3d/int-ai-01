@@ -68,6 +68,10 @@ thumbs up/down rating and an optional note. The feedback API verifies the owning
 platform, and tenant. Answer and feedback events write only redacted metadata to an append-only
 table. An active platform administrator can read only events for the matching workspace.
 
+Permanent document deletion is now separate from retirement. A platform administrator can delete
+only a document in the exact trusted platform and tenant. PostgreSQL cascades to versions and
+chunks, private source objects are removed, and the operation writes a redacted audit event.
+
 ## Phase map
 
 | Phase | Main result | Acceptance focus |

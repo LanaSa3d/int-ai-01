@@ -141,3 +141,27 @@ async def test_document_store_uses_docx_mime_and_type() -> None:
     assert body["p_file_type"] == "docx"
     assert body["p_language"] == "ar"
     assert body["p_chunks"][0]["section"] == "الضوابط"
+
+
+@pytest.mark.asyncio
+async def test_document_store_deletes_scoped_database_record_and_source_file() -> None:
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.method == "GET":
+            return httpx.Response(200, json=[{"storage_path": "imtithal/source.pdf"}])
+        return httpx.Response(204)
+
+    store = SupabaseDocumentStore(
+        "http://supabase.test", "backend-secret", transport=httpx.MockTransport(respond)
+    )
+    await store.delete_document(
+        document_id=UUID("44444444-4444-4444-4444-444444444444"),
+        platform_id="imtithal",
+        tenant_id=UUID("22222222-2222-2222-2222-222222222222"),
+    )
+
+    assert [request.method for request in requests] == ["GET", "DELETE", "DELETE"]
+    assert requests[1].url.path == "/rest/v1/documents"
+    assert requests[2].url.path.endswith("/approved-documents/imtithal/source.pdf")

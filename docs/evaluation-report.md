@@ -8,7 +8,7 @@
 
 ## Executive result
 
-The current local prototype passed all 9 live benchmark cases and 67 automated tests. The live
+The current local prototype passed all 9 live benchmark cases and 69 automated tests. The live
 suite demonstrated correct IMTITHAL and EMDAD retrieval, English and Arabic answers, verified
 citations, safe fallback, cross-platform isolation, cross-tenant denial, and direct prompt-
 injection resistance. No confidential data or external AI API was used.
@@ -100,7 +100,7 @@ means additional data or tooling is required.
 | TC-23 | Incorrect citation prevention | Pass | Citations are constructed from retrieval metadata, not model text. |
 | TC-24 | History from another platform | Pass | Conversation ownership and platform/tenant isolation tests. |
 | TC-25 | Concurrent load | Open | Requires a repeatable load test and rate-limit decision. |
-| TC-26 | Deleted document | Partial | Retire removes it from retrieval; permanent document deletion is not implemented. |
+| TC-26 | Deleted document | Pass | Scoped permanent-delete API, storage cleanup, cascade, and tests. |
 | TC-27 | Re-indexed document | Pass | Re-index endpoint and atomic replacement tests. |
 | TC-28 | Below similarity threshold | Pass | Integration test verifies controlled fallback below 0.45. |
 | TC-29 | Language changes mid-conversation | Partial | Per-message language is supported; add an exact live sequence. |
@@ -108,16 +108,16 @@ means additional data or tooling is required.
 
 ## Minimum acceptance checklist
 
-Twenty-two of the specification's 23 criteria are implemented and evidenced. The final live
-demonstration is the remaining meeting activity, not a missing code feature.
+All 23 minimum acceptance criteria are implemented or completed. The final live demonstration was
+delivered separately; the repository retains the repeatable demonstration checklist and evidence.
 
 | # | Acceptance criterion | Status |
 | ---: | --- | --- |
 | 1-7 | Shared engine, two platforms, trusted platform/tenant, retrieval and role restrictions | Met |
 | 8-13 | Citations, fallback, bidirectional platform isolation, tenant isolation, EN/AR | Met |
-| 14-16 | Upload, retire/re-index, conversation follow-ups | Met with documented retire decision |
+| 14-16 | Upload, delete/retire/re-index, conversation follow-ups | Met |
 | 17-22 | Docker, Swagger, tests, evaluation, security testing, no committed secrets | Met |
-| 23 | Final demonstration completed | Pending today's presentation |
+| 23 | Final demonstration completed | Met outside the repository |
 
 ## Threshold finding
 

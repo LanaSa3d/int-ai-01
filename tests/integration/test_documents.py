@@ -6,6 +6,7 @@ from docx import Document
 from fastapi.testclient import TestClient
 
 from app.ai.dependencies import get_ollama_client
+from app.api.conversations import get_activity_store
 from app.api.documents import get_document_store
 from app.auth.dependencies import TrustedUserContext, get_trusted_user_context
 from app.auth.supabase_access import Membership
@@ -48,6 +49,9 @@ class FakeDocumentStore:
     async def retire_document(self, **_values: object) -> None:
         return None
 
+    async def delete_document(self, **_values: object) -> None:
+        return None
+
     async def load_source(self, **_values: object) -> StoredDocumentSource:
         return StoredDocumentSource(
             version_id=VERSION_ID,
@@ -70,6 +74,13 @@ class FakeEmbeddingClient:
 class WrongSizeEmbeddingClient:
     async def create_embeddings(self, texts: list[str]) -> list[list[float]]:
         return [[0.01, 0.02] for _text in texts]
+
+
+class FakeActivityStore:
+    recorded_values: tuple[object, ...] = ()
+
+    async def record(self, *values: object, **_named: object) -> None:
+        type(self).recorded_values = values
 
 
 def upload_document(
@@ -182,6 +193,7 @@ def set_admin_overrides() -> None:
     app.dependency_overrides[get_trusted_user_context] = trusted_context
     app.dependency_overrides[get_document_store] = FakeDocumentStore
     app.dependency_overrides[get_ollama_client] = FakeEmbeddingClient
+    app.dependency_overrides[get_activity_store] = FakeActivityStore
 
 
 def test_admin_can_list_document_versions() -> None:
@@ -211,6 +223,21 @@ def test_admin_can_retire_document() -> None:
 
     assert response.status_code == 200
     assert response.json()["message"] == "Document retired successfully."
+
+
+def test_admin_can_permanently_delete_document_with_audit_event() -> None:
+    set_admin_overrides()
+    try:
+        response = TestClient(app).delete(
+            f"/api/v1/platforms/imtithal/documents/{DOCUMENT_ID}?tenant_id={TENANT_ID}",
+            headers={"Authorization": "Bearer verified-token"},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Document permanently deleted."
+    assert FakeActivityStore.recorded_values[3:5] == ("document_delete", "deleted")
 
 
 def test_admin_can_reindex_document_version() -> None:

@@ -9,15 +9,17 @@ and access level. Accepted formats are PDF, DOCX, UTF-8 TXT, and UTF-8 Markdown,
 PDF citations retain physical pages. Other formats use page 1 and preserve available section
 headings. The server validates, extracts, chunks, embeds, privately stores, and records the file.
 
-## Re-index and retire
+## Re-index, retire, and delete
 
 Re-index downloads the original private file and atomically replaces its chunks and embeddings.
 If processing fails, the old index remains intact. Retire changes approved versions to retired so
-retrieval excludes them while history remains. Permanent deletion is not implemented. Replacing a
-document means uploading a new version, never overwriting an old version.
+retrieval excludes them while history remains. Delete permanently removes the document, every
+version and chunk, and its private source files after a confirmation. The server checks the exact
+administrator platform and tenant scope and writes a redacted audit event. Replacing a document
+means uploading a new version, never overwriting an old version.
 
 ## Audit
 
 Administrators can use `GET /api/v1/platforms/{platform_id}/audit-events` in Swagger. The response
-contains only actor ID, event type, result, conversation ID, duration, and time. The current
-prototype has no audit screen in React.
+contains only actor ID, event type, result, conversation ID, duration, and time. Complete questions,
+answers, prompts, document text, and credentials are deliberately excluded.

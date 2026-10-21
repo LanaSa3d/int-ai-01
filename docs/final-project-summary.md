@@ -6,7 +6,8 @@ pgvector retrieval, local Qwen embeddings and answers, Arabic and English, verif
 controlled fallback, saved conversations, feedback, and redacted audit metadata.
 
 Administrators can upload PDF, DOCX, TXT, and Markdown synthetic documents, list versions,
-re-index the original source, and retire content from retrieval. The chunker uses 700 words with
+re-index the original source, retire content from retrieval, and permanently delete a document
+with scoped authorization and audit metadata. The chunker uses 700 words with
 100-word overlap. Retrieval requests up to five authorized candidates, then applies a 0.45 minimum
 similarity and a small evidence margin before sending at most three chunks to Qwen.
 

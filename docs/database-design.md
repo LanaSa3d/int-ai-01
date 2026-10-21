@@ -82,6 +82,11 @@ administrators can read audit events for their platform and tenant. Browser clie
 either table directly. A database trigger rejects audit updates and deletes, including those
 attempted with the server credential.
 
+Document deletion is exposed only through FastAPI after an exact platform-administrator scope
+check. Deleting the scoped `documents` row cascades through versions and chunks; the application
+then removes each private Storage object. Migration
+`20261021140000_document_deletion_audit.sql` permits the redacted `document_delete` event.
+
 ## Trusted context endpoint
 
 `GET /api/v1/me/context` demonstrates the first authenticated backend flow:

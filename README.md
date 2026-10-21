@@ -24,8 +24,8 @@ The foundation is complete and the first small RAG flow is now working:
 - an administrator dashboard accepts PDF, DOCX, UTF-8 TXT, and UTF-8 Markdown files after checking the
   administrator role, stores each source file privately, and saves its version, chunks, and
   local embeddings;
-- administrators can list stored versions, retire a document from retrieval, and re-index its
-  original private source file.
+- administrators can list stored versions, retire a document from retrieval, re-index its
+  original private source file, and permanently delete a scoped document after confirmation.
 - new chats, messages, and server-verified citations are stored in local Supabase and scoped to
   the authenticated user, platform, and tenant; the last six stored messages bound follow-ups.
 
@@ -212,10 +212,11 @@ DOCX and text formats do not provide reliable physical page numbers. Their citat
 and the nearest DOCX or Markdown heading as the section; plain TXT uses its filename as the
 section. PDF keeps actual page numbers. The original file type is saved with each version.
 
-For this local prototype, **Retire** is a reversible removal from retrieval, not permanent
-deletion. A replacement should be uploaded as a new version rather than overwrite an existing
-version. Ollama currently runs on the Windows host. Audit events are not implemented yet; an
-administrator-only API is the temporary preferred first surface before any audit UI.
+For this local prototype, **Retire** is a reversible removal from retrieval. **Delete** permanently
+removes a document, its versions and chunks, and its private source files after an administrator
+confirmation. A replacement should be uploaded as a new version rather than overwrite an existing
+version. Ollama currently runs on the Windows host. Redacted audit events are available through an
+administrator-only API.
 
 Run the checks with:
 
@@ -237,3 +238,6 @@ when the local services are no longer needed.
 ## Confidentiality
 
 Only synthetic, non-sensitive documents belong in `sample_data/`. Do not commit customer data, APTWatch confidential documents, credentials, API keys, or secrets.
+
+This private internship repository is an internal work product and is not licensed for public
+redistribution. See `docs/deliverables-register.md` for the final handover map.

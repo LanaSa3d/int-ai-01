@@ -44,5 +44,7 @@ returns at most 100 recent redacted events for the requested tenant.
 - `GET /api/v1/platforms/{platform_id}/documents` lists versions.
 - `POST /api/v1/platforms/{platform_id}/document-versions/{id}/reindex` rebuilds chunks.
 - `POST /api/v1/platforms/{platform_id}/documents/{id}/retire` excludes versions from retrieval.
+- `DELETE /api/v1/platforms/{platform_id}/documents/{id}` permanently removes the scoped
+  document, dependent versions and chunks, and private source files.
 
 All document operations require an active `platform_admin` membership.

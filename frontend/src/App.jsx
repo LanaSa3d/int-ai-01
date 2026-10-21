@@ -334,14 +334,15 @@ export default function App() {
   }
 
   async function runDocumentAction(action, item) {
-    if (action === "retire" && !window.confirm(`Retire ${item.title}?`)) return;
+    if (action === "retire" && !window.confirm(`Retire ${item.title}? It will remain in history but will no longer be searchable.`)) return;
+    if (action === "delete" && !window.confirm(`Permanently delete ${item.title}, all versions, chunks, and stored files? This cannot be undone.`)) return;
     setBusy(true);
     setError("");
     setDocumentMessage("");
     try {
-      const path = action === "retire" ? `documents/${item.document_id}/retire` : `document-versions/${item.version_id}/reindex`;
+      const path = action === "retire" ? `documents/${item.document_id}/retire` : action === "delete" ? `documents/${item.document_id}` : `document-versions/${item.version_id}/reindex`;
       const response = await fetch(`${API_URL}/platforms/${membership.platform_id}/${path}?tenant_id=${membership.tenant_id}`, {
-        method: "POST",
+        method: action === "delete" ? "DELETE" : "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
       const body = await response.json();
@@ -600,7 +601,7 @@ export default function App() {
               <section className="panel library-panel">
                 <div className="panel-heading library-heading"><div><h3>Document library</h3><p>{documents.length} version{documents.length === 1 ? "" : "s"} in this workspace</p></div></div>
                 {documents.length === 0 ? <div className="library-empty"><span>▤</span><strong>No documents yet</strong><p>Upload the first document to build this knowledge base.</p></div> : (
-                  <div className="document-table"><div className="table-header"><span>Document</span><span>Status</span><span>Actions</span></div>{documents.map((item) => <article className="document-entry" key={item.version_id}><div className="document-main"><span className="pdf-icon">{item.file_type.toUpperCase()}</span><div><strong>{item.title}</strong><span>v{item.version} · {item.language.toUpperCase()} · {item.chunk_count} chunks{item.module ? ` · ${item.module}` : ""}</span></div></div><span className={`status-pill ${item.status}`}>{item.status}</span><div className="row-actions"><button type="button" disabled={busy} onClick={() => runDocumentAction("reindex", item)}>Re-index</button><button className="danger-action" type="button" disabled={busy || item.status === "retired"} onClick={() => runDocumentAction("retire", item)}>Retire</button></div></article>)}</div>
+                  <div className="document-table"><div className="table-header"><span>Document</span><span>Status</span><span>Actions</span></div>{documents.map((item) => <article className="document-entry" key={item.version_id}><div className="document-main"><span className="pdf-icon">{item.file_type.toUpperCase()}</span><div><strong>{item.title}</strong><span>v{item.version} · {item.language.toUpperCase()} · {item.chunk_count} chunks{item.module ? ` · ${item.module}` : ""}</span></div></div><span className={`status-pill ${item.status}`}>{item.status}</span><div className="row-actions"><button type="button" disabled={busy} onClick={() => runDocumentAction("reindex", item)}>Re-index</button><button className="danger-action" type="button" disabled={busy || item.status === "retired"} onClick={() => runDocumentAction("retire", item)}>Retire</button><button className="danger-action" type="button" disabled={busy} onClick={() => runDocumentAction("delete", item)}>Delete</button></div></article>)}</div>
                 )}
               </section>
             </div>

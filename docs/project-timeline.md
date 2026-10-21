@@ -54,8 +54,8 @@ gantt
 | 3 | Aug 24-30 | Supabase schema, Auth context, platforms, tenants, roles, memberships, Row Level Security, and access tests | A user can access an allowed tenant while cross-tenant and wrong-platform access are blocked | Complete |
 | 4 | Aug 31-Sep 6 | Document upload, versioning, parsing, chunking, metadata, local Ollama embeddings, pgvector, and filtered retrieval | Synthetic IMTITHAL and EMDAD documents are uploaded and searched without platform or tenant mixing | PDF path complete; other formats await live verification |
 | 5 | Sep 7-13 | Local Ollama grounded generation, Arabic/English prompts, evidence threshold, citations, refusal, bounded follow-ups, and prompt-injection tests | Supported questions return cited answers; unsupported and wrong-platform questions safely refuse | Core path complete; follow-up storage partial |
-| 6 | Sep 14-20 | Minimum React chat and administration pages, login, Arabic RTL layout, English layout, citations, upload, delete, and re-index | Reviewers use the browser interface for the required chat and document-management paths | Interface and retire/re-index present; permanent deletion undecided |
-| 7 | Sep 21-27 | Evaluation suite, security tests, redacted audit logs, Docker, final documentation, fixes, and protected review deployment | Complete acceptance demonstration and handover package | Remaining |
+| 6 | Sep 14-20 | Minimum React chat and administration pages, login, Arabic RTL layout, English layout, citations, upload, delete, and re-index | Reviewers use the browser interface for the required chat and document-management paths | Complete |
+| 7 | Sep 21-27 | Evaluation suite, security tests, redacted audit logs, Docker, final documentation, fixes, and protected review deployment | Complete acceptance demonstration and handover package | Complete |
 
 ## When the RAG logic is implemented
 

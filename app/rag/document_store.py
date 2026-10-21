@@ -203,6 +203,51 @@ class SupabaseDocumentStore:
             )
             response.raise_for_status()
 
+    async def delete_document(
+        self,
+        *,
+        document_id: UUID,
+        platform_id: str,
+        tenant_id: UUID,
+    ) -> None:
+        """Permanently delete one scoped document and its stored source files."""
+        headers = self._headers()
+        async with self._client() as client:
+            lookup = await client.get(
+                "/rest/v1/document_versions",
+                headers=headers,
+                params={
+                    "select": "storage_path,documents!inner(id,platform_id,tenant_id)",
+                    "documents.id": f"eq.{document_id}",
+                    "documents.platform_id": f"eq.{platform_id}",
+                    "documents.tenant_id": f"eq.{tenant_id}",
+                },
+            )
+            lookup.raise_for_status()
+            rows = lookup.json()
+            if not isinstance(rows, list) or not rows:
+                raise KeyError("Document not found in this platform and tenant.")
+
+            storage_paths = [str(row["storage_path"]) for row in rows]
+            database_response = await client.delete(
+                "/rest/v1/documents",
+                headers=headers,
+                params={
+                    "id": f"eq.{document_id}",
+                    "platform_id": f"eq.{platform_id}",
+                    "tenant_id": f"eq.{tenant_id}",
+                },
+            )
+            database_response.raise_for_status()
+
+            for storage_path in storage_paths:
+                storage_response = await client.delete(
+                    f"/storage/v1/object/{STORAGE_BUCKET}/{quote(storage_path, safe='/')}",
+                    headers=headers,
+                )
+                if storage_response.status_code != 404:
+                    storage_response.raise_for_status()
+
     async def load_source(
         self,
         *,

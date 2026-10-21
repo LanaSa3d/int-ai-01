@@ -6,11 +6,13 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 
 from app.ai.dependencies import get_ollama_client
 from app.ai.ollama import OllamaClient
+from app.api.conversations import get_activity_store
 from app.auth.dependencies import (
     TrustedUserContext,
     get_trusted_user_context,
     require_membership,
 )
+from app.conversations.activity import ActivityStore
 from app.models.documents import (
     ChunkPreview,
     DocumentActionResult,
@@ -220,6 +222,44 @@ async def retire_document(
             detail="Supabase could not retire the document.",
         ) from error
     return DocumentActionResult(message="Document retired successfully.")
+
+
+@router.delete(
+    "/platforms/{platform_id}/documents/{document_id}",
+    response_model=DocumentActionResult,
+)
+async def delete_document(
+    platform_id: str,
+    document_id: UUID,
+    tenant_id: UUID,
+    context: Annotated[TrustedUserContext, Depends(get_trusted_user_context)],
+    document_store: Annotated[SupabaseDocumentStore, Depends(get_document_store)],
+    activity: Annotated[ActivityStore, Depends(get_activity_store)],
+) -> DocumentActionResult:
+    """Permanently delete one document inside the administrator's trusted scope."""
+    require_platform_admin(context, platform_id, tenant_id)
+    try:
+        await document_store.delete_document(
+            document_id=document_id,
+            platform_id=platform_id,
+            tenant_id=tenant_id,
+        )
+        await activity.record(
+            context.user_id,
+            platform_id,
+            tenant_id,
+            "document_delete",
+            "deleted",
+            None,
+        )
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except (httpx.HTTPStatusError, httpx.RequestError) as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Supabase could not permanently delete the document.",
+        ) from error
+    return DocumentActionResult(message="Document permanently deleted.")
 
 
 @router.post(

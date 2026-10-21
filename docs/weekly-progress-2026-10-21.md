@@ -194,9 +194,9 @@ contains the backend key. Startup, shutdown, restart, health, and persistence in
 ## Final handover documentation completed
 
 The handover now includes focused setup, API, user, administrator, security, Docker, evaluation,
-test, limitation, demonstration, and final-summary guides. The four visible decisions remain
-explicit: retire preserves history instead of permanent deletion; replace creates a new version;
-Ollama stays on Windows; audit events are administrator API only. The final presentation package
+test, limitation, demonstration, and final-summary guides. The lifecycle decisions remain
+explicit: retire preserves history, delete is permanent, replace creates a new version,
+Ollama stays on Windows, and audit events are available to administrators through the API. The final presentation package
 summarizes the finished project and provides a natural live-demo script and backup plan.
 
 ## Acceptance and evaluation gap closure
@@ -205,4 +205,16 @@ Saved chats now have a confirmed delete action. FastAPI matches the authenticate
 and tenant before deleting; PostgreSQL cascades to messages, citations, and feedback, while a
 redacted audit event remains. The benchmark records now follow the project specification fields,
 and the evaluation report maps all 30 required test cases and all 23 acceptance criteria. The
-automated suite contains 67 passing tests after adding scoped deletion coverage.
+automated suite now contains 69 passing tests after adding scoped conversation and document
+deletion coverage.
+
+## Final completion update
+
+The approved brief was reviewed as a 27-deliverable checklist. Permanent document deletion is now
+a separate administrator action while retirement remains available for recoverable removal from
+retrieval. Deletion verifies platform and tenant scope, removes the database record and dependent
+chunks, cleans up private source objects, and writes a redacted audit event.
+
+The handover now includes a developer guide, technical report, security test report, future
+development recommendations, and a deliverables register. The register identifies the live
+demonstration recording as external evidence because the presentation was already delivered.
