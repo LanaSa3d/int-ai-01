@@ -67,6 +67,19 @@ The vector search is implemented as a PostgreSQL function called through Supabas
 
 Supabase Row Level Security is enabled on every exposed tenant-owned table. RLS is defense in depth; FastAPI must still perform authorization before starting ingestion, retrieval, evaluation, or administration operations.
 
+## Stored conversations
+
+The React interface creates or loads a conversation through FastAPI after sign-in. Each record
+belongs to one verified user, platform, and tenant. A new question goes through the same
+authorized RAG path, but the server loads only the last six stored messages for bounded follow-up
+context; it does not trust a browser-supplied history list. Earlier questions are untrusted context,
+never evidence or authorization. The server writes the question, grounded answer or fallback,
+and citations derived from retrieved chunks in one SQL transaction. Direct user reads also pass
+RLS on conversations, messages, and citations. Only the backend service credential can write them.
+
+The old stateless chat endpoint remains for compatibility. Browser-only chats created before this
+phase stay in a separate local-history list rather than being silently imported as verified records.
+
 ## Provider boundaries
 
 The application will define three replaceable interfaces:

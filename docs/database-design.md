@@ -2,7 +2,7 @@
 
 The database runs on this computer through Supabase and Docker. The SQL migration is the saved recipe that can rebuild the same tables again.
 
-## The seven tables
+## The ten tables
 
 | Table | Simple purpose |
 | --- | --- |
@@ -13,6 +13,9 @@ The database runs on this computer through Supabase and Docker. The SQL migratio
 | `documents` | Stores a document's platform, tenant scope, module, title, and allowed roles. |
 | `document_versions` | Keeps each uploaded version, language, actual file type, storage path, and approval status. |
 | `document_chunks` | Stores small searchable pieces of an approved version, citation information, and a local embedding. |
+| `conversations` | Owns one chat for a verified user, platform, and tenant. |
+| `messages` | Stores ordered user questions and assistant answers, including fallback state. |
+| `citations` | Stores source metadata attached only to a saved assistant message. |
 
 ## How they connect
 
@@ -25,13 +28,17 @@ erDiagram
     TENANTS ||--o{ DOCUMENTS : scopes
     DOCUMENTS ||--o{ DOCUMENT_VERSIONS : has
     DOCUMENT_VERSIONS ||--o{ DOCUMENT_CHUNKS : splits_into
+    PLATFORMS ||--o{ CONVERSATIONS : owns
+    TENANTS ||--o{ CONVERSATIONS : scopes
+    CONVERSATIONS ||--o{ MESSAGES : contains
+    MESSAGES ||--o{ CITATIONS : cites
 ```
 
 Example: if Lana is a platform user for Tenant A in IMTITHAL, her membership permits only documents whose platform is IMTITHAL, whose tenant is Tenant A or explicitly shared, and whose allowed roles include platform user.
 
 ## Important security rules
 
-- Row Level Security is enabled on all seven exposed tables.
+- Row Level Security is enabled on all ten exposed tables.
 - A user cannot provide a role or tenant in a question and gain access. Those values come from `platform_memberships`.
 - Shared documents use the explicit value `scope_type = 'shared'`; they are not accidentally treated as shared because data is missing.
 - Only document versions marked `approved` may expose chunks to a signed-in user.
@@ -49,9 +56,15 @@ The migration was applied, checked with the Supabase database linter, and rebuil
 The October 21 migration `20261021090000_multiformat_documents.sql` extends the private Storage
 bucket's MIME allowlist and the transactional `save_ingested_document` function to record PDF,
 DOCX, TXT, or Markdown as the actual `file_type`. Existing document and chunk rows are untouched.
-The migration has not yet been applied locally because Docker Desktop's engine was unavailable
-at the time of the automated checks; do not claim it has run until `npx supabase migration up`
-and a real upload both succeed.
+It was applied locally without resetting data, and synthetic TXT, Markdown, and DOCX uploads
+plus DOCX re-indexing succeeded.
+
+The conversation migrations `20261021100000_conversations.sql` and
+`20261021101000_message_order.sql` create three RLS-protected tables and a stable message order.
+The transactional `save_conversation_exchange` function is executable only by the backend service
+role. It checks conversation ownership and scope before inserting a question, answer, and the
+server's verified citations. A fallback cannot carry citations. Browser users have read-only
+RLS access to their own active workspace conversations; no direct browser write policy exists.
 
 ## Trusted context endpoint
 

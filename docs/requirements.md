@@ -56,8 +56,12 @@ formats have no stable page boundaries. Files are limited to 10 MB, text formats
 and unsupported, empty, or unreadable files are rejected before embedding or storage. Automated
 checks pass. The new SQL migration was applied to local Supabase without a reset. Synthetic TXT,
 Markdown, and DOCX uploads and DOCX re-indexing passed; an approved synthetic PDF remains listed.
-Conversation history in browser storage and bounded follow-up questions are present but do not
-yet satisfy the required database-backed conversation scope.
+New conversations, messages, and verified citations are stored in local Supabase. The authenticated
+user, platform, and tenant scope is checked by FastAPI and protected by RLS. Follow-ups use at
+most six recent stored messages; client-supplied history is ignored in this flow. Earlier
+browser-local chats remain on their original browser origin and appear separately only there;
+port 5173 storage is not visible on the port 5174 page. This satisfies the conversation
+phase locally; feedback and audit events remain for the next phase.
 
 ## Phase map
 

@@ -2,7 +2,7 @@
 
 **Project:** INT-AI-01 Platform-Aware RAG Chatbot for APTWatch Services
 **Prepared by:** Lana Saad
-**Focused phase:** PDF, DOCX, TXT, and Markdown ingestion
+**Focused phases:** Multi-format ingestion, then scoped conversations
 
 ## What was completed
 
@@ -76,13 +76,71 @@ Unknown or malformed formats are rejected without storage.
 
 - The new-format upload checks were synthetic and local; no production deployment was tested.
 - DOCX, TXT, and Markdown citations use page 1 by convention, not physical pagination.
-- Browser-local chat history and bounded follow-ups are present but not yet persisted in scoped
-  conversation tables. They are preserved for Phase 2.
+- Earlier browser-local chats remain on their original browser origin and are not silently
+  imported into verified database history. Port 5173 storage is not visible at port 5174.
 - Retire removes a document from retrieval but does not permanently delete it.
 - Replace should create a new version; overwriting an existing version is not implemented.
 - Ollama runs on the Windows host for now. The final Docker placement is undecided.
 - Audit logs are not implemented; an administrator-only API is the temporary first choice.
 
-## Next steps
+## Conversation phase completed later today
 
-Begin Phase 2: user-, platform-, and tenant-scoped database conversations and citations.
+New chats are stored in local Supabase. The React sidebar lists them after sign-in, reopens all
+their messages after reload, and shows earlier browser-only chats under a separate heading when
+the page is opened on the same browser origin that stored them.
+FastAPI loads at most the last six messages for a follow-up. The answer still uses the existing
+authorized retrieval and grounded local Qwen path. A SQL function saves the new question,
+assistant answer or fallback, and citations from retrieved chunks in one transaction.
+
+### Important files and code
+
+- `supabase/migrations/20261021100000_conversations.sql`: conversations, messages, citations,
+  read-only user RLS, and atomic service-role save function.
+- `supabase/migrations/20261021101000_message_order.sql`: stable message sequence; transaction
+  timestamps alone did not preserve question-before-answer order.
+- `app/conversations/store.py`: every lookup filters by user, platform, and tenant.
+- `app/api/conversations.py`: authenticated create, list, load, and query endpoints.
+- `frontend/src/App.jsx`: database-backed chat list, new chat, reopen, and preserved local history.
+- `scripts/prepare_weekly_demo.ps1`: reuses valid demo accounts, identifies the right frontend,
+  and uses port 5174 when another app owns 5173 without printing temporary passwords.
+
+### Database, API, and security
+
+The three new tables have RLS. An active membership in the exact platform and tenant is needed
+for direct user reads. Browser users have no insert/update/delete policy; only FastAPI writes
+using its server-side credential after verifying membership. The save function also checks the
+conversation owner and scope. The browser cannot choose a different conversation's history or
+submit its own citations. The old stateless chat endpoint remains for compatibility.
+
+Endpoints added:
+
+- `POST /api/v1/platforms/{platform_id}/conversations`
+- `GET /api/v1/platforms/{platform_id}/conversations`
+- `GET /api/v1/platforms/{platform_id}/conversations/{conversation_id}`
+- `POST /api/v1/platforms/{platform_id}/conversations/{conversation_id}/query`
+
+### Tests and demonstration
+
+- `pytest`: 60 passed; one third-party Starlette testing warning, not a failure.
+- `ruff check .`: all checks passed.
+- `mypy app`: no issues in 31 source files.
+- `npm run build`: passed.
+- Both SQL migrations applied locally without resetting data. A real IMTITHAL conversation
+  saved a cited answer and a follow-up; a separate unsupported question saved a fallback.
+- Direct Supabase reads showed IMTITHAL and EMDAD accounts seeing only their own conversations,
+  messages, and citations. A cross-platform API request returned 403.
+- The React interface reopened IMTITHAL history after reload. EMDAD started with no IMTITHAL
+  chats and saved its own supplier answer with an EMDAD citation.
+
+For a live demonstration, open `http://127.0.0.1:5174`. Port 5173 is used by another local app.
+Sign in to IMTITHAL, ask about a control owner, ask a follow-up in the same chat, make a new chat,
+and reopen the old one. Then sign out, choose EMDAD, and ask about a supplier. Do not show any
+demo passwords or backend keys on the projected screen.
+
+### Limitations and next step
+
+This is local prototype storage, not a production deployment. Earlier browser-only chats are
+not imported as verified records. The next phase is thumbs up/down feedback and immutable,
+redacted audit events. Retire remains a recoverable retrieval exclusion; replacement remains a
+new version; Ollama remains on the Windows host; an administrator-only audit API is the simplest
+temporary audit-view choice.

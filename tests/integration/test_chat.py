@@ -31,6 +31,19 @@ class RefusingOllamaClient(FakeOllamaClient):
         return "INSUFFICIENT_EVIDENCE"
 
 
+class RecordingOllamaClient(FakeOllamaClient):
+    embedded_texts: list[str] = []
+    user_prompt = ""
+
+    async def create_embeddings(self, texts: list[str]) -> list[list[float]]:
+        type(self).embedded_texts = texts
+        return await super().create_embeddings(texts)
+
+    async def generate_answer(self, system_prompt: str, user_prompt: str) -> str:
+        type(self).user_prompt = user_prompt
+        return await super().generate_answer(system_prompt, user_prompt)
+
+
 class FakeVectorRetriever:
     def __init__(self, results: list[RetrievedChunk]) -> None:
         self.results = results
@@ -64,6 +77,7 @@ def send_authorized_question(
     ollama_dependency: object = FakeOllamaClient,
     memberships: Sequence[Membership] | None = None,
     tenant_id: UUID = TENANT_A_ID,
+    previous_questions: list[str] | None = None,
 ) -> Response:
     allowed_memberships = memberships or (
         Membership("imtithal", TENANT_A_ID, "platform_user"),
@@ -88,6 +102,7 @@ def send_authorized_question(
                 "question": question,
                 "language": "en",
                 "tenant_id": str(tenant_id),
+                "previous_questions": previous_questions or [],
             },
         )
     finally:
@@ -173,6 +188,45 @@ def test_model_insufficient_marker_becomes_controlled_fallback() -> None:
     assert response.status_code == 200
     assert response.json()["fallback"] is True
     assert response.json()["citations"] == []
+
+
+def test_follow_up_uses_prior_question_only_as_context() -> None:
+    response = send_authorized_question(
+        "imtithal",
+        "How do I assign it?",
+        results=[IMTITHAL_RESULT],
+        ollama_dependency=RecordingOllamaClient,
+        previous_questions=["How do I assign a control owner?"],
+    )
+
+    assert response.status_code == 200
+    assert "How do I assign a control owner?" in RecordingOllamaClient.embedded_texts[0]
+    assert "How do I assign it?" in RecordingOllamaClient.embedded_texts[0]
+    assert "<conversation_context>" in RecordingOllamaClient.user_prompt
+    assert response.json()["citations"][0]["document_name"] == "Synthetic IMTITHAL Controls Guide"
+
+
+def test_unrelated_question_does_not_mix_history_into_retrieval() -> None:
+    response = send_authorized_question(
+        "emdad",
+        "How do I create a supplier?",
+        results=[EMDAD_RESULT],
+        ollama_dependency=RecordingOllamaClient,
+        previous_questions=["How do I assign a control owner?"],
+    )
+
+    assert response.status_code == 200
+    assert "How do I assign a control owner?" not in RecordingOllamaClient.embedded_texts[0]
+
+
+def test_history_is_bounded() -> None:
+    response = send_authorized_question(
+        "imtithal",
+        "How do I assign it?",
+        previous_questions=["one", "two", "three", "four"],
+    )
+
+    assert response.status_code == 422
 
 
 def test_chat_requires_authentication() -> None:

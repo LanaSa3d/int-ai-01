@@ -26,12 +26,27 @@ The foundation is complete and the first small RAG flow is now working:
   local embeddings;
 - administrators can list stored versions, retire a document from retrieval, and re-index its
   original private source file.
+- new chats, messages, and server-verified citations are stored in local Supabase and scoped to
+  the authenticated user, platform, and tenant; the last six stored messages bound follow-ups.
 
 The October 21 multi-format phase is implemented and passes automated checks. Its SQL migration
 was applied to local Supabase without resetting data. Synthetic TXT, Markdown, and DOCX uploads
 and DOCX re-indexing succeeded; the existing synthetic PDF remains approved and listed.
-Existing chat-history and bounded follow-up changes remain uncommitted
-and are not yet backed by conversation tables.
+Earlier browser-only chats were not deleted or imported. They appear separately only when the
+site is opened on the same browser origin that stored them. On this laptop, the old port 5173
+browser storage does not appear on the new port 5174 page. New chats use database storage; the
+browser cannot submit prior context or citations for them.
+
+The conversation phase adds `POST/GET /api/v1/platforms/{platform_id}/conversations`,
+`GET /api/v1/platforms/{platform_id}/conversations/{conversation_id}`, and
+`POST /api/v1/platforms/{platform_id}/conversations/{conversation_id}/query`.
+Every operation requires a verified token and exact platform/tenant membership. The answer API
+loads at most six recent messages from that conversation, uses earlier questions only to clarify
+follow-ups, and saves the question, answer, and retrieved citations in one transaction. The
+older `/chat/query` endpoint remains available as a stateless compatibility path.
+
+For this laptop, INT-AI-01 React is running at `http://127.0.0.1:5174` because port 5173 is
+occupied by an unrelated application. FastAPI remains at `http://127.0.0.1:8000`.
 
 The full first RAG path is now local: Ollama embeds the question, Supabase pgvector searches only
 approved chunks authorized for the signed-in platform, tenant, and role, and `qwen3:8b` writes a
@@ -115,7 +130,7 @@ saves its document, version, citation-aware chunks, and vectors in PostgreSQL.
 ```powershell
 cd frontend
 npm install
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
 ```
 
 Copy `frontend/.env.example` to `frontend/.env.local` and replace the local Supabase publishable
@@ -123,9 +138,11 @@ key before starting it. The demonstration preparation script does this automatic
 
 For a review meeting, `scripts/prepare_weekly_demo.ps1` creates two temporary synthetic
 administrator users: one with IMTITHAL-only membership and one with EMDAD-only membership.
-Their generated passwords are printed in the terminal and are never saved in the repository.
+It reuses valid synthetic demo accounts so stored chats remain accessible. Their credentials are
+prefilled by a Git-ignored local file, not printed in the terminal or committed.
 
-Open `http://127.0.0.1:5173`.
+Open `http://127.0.0.1:5174` on this laptop. The preparation script uses 5173 only when it is
+free or already serving this project.
 
 The first RAG endpoint is:
 

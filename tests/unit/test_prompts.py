@@ -53,3 +53,18 @@ def test_arabic_request_explicitly_requires_arabic_answer() -> None:
     )
 
     assert "Required answer language: Arabic" in prompt
+
+
+def test_previous_questions_are_context_not_evidence() -> None:
+    prompt = build_grounded_user_prompt(
+        question="How do I assign it?",
+        language="en",
+        platform=PLATFORM,
+        evidence=[EVIDENCE],
+        previous_questions=["How do I assign a control owner?"],
+    )
+
+    assert "<conversation_context>" in prompt
+    assert "Previous question 1: How do I assign a control owner?" in prompt
+    assert "Use earlier questions only to resolve references" in prompt
+    assert "<approved_evidence>\n[Evidence 1]" in prompt

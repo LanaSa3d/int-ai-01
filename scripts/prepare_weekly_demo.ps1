@@ -20,16 +20,37 @@ foreach ($requiredModel in @("qwen3:8b", "qwen3-embedding:0.6b")) {
     }
 }
 
-try {
-    $supabaseStatus = npx supabase status -o json 2>$null | ConvertFrom-Json
-} catch {
+function Get-LocalSupabaseStatus {
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $lines = @(npx supabase status -o json 2>$null)
+        if ($LASTEXITCODE -ne 0) { return $null }
+        return ($lines -join "`n") | ConvertFrom-Json
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+}
+
+$supabaseStatus = Get-LocalSupabaseStatus
+if (-not $supabaseStatus) {
     Write-Host "Starting local Supabase..." -ForegroundColor Yellow
-    npx supabase start | Out-Host
-    $supabaseStatus = npx supabase status -o json | ConvertFrom-Json
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $null = npx supabase start --output json 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Local Supabase did not start. Check Docker Desktop and try again."
+        }
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+    $supabaseStatus = Get-LocalSupabaseStatus
+    if (-not $supabaseStatus) { throw "Local Supabase status is unavailable." }
 }
 
 Write-Host "Applying any new local database migrations..." -ForegroundColor Yellow
-npx supabase migration up | Out-Host
+npx supabase migration up --local --yes | Out-Host
 
 if (-not (Test-Path -LiteralPath ".env")) {
     Copy-Item -LiteralPath ".env.example" -Destination ".env"
@@ -64,8 +85,36 @@ function New-DemoAccount {
     }
 }
 
-$imtithalAccount = New-DemoAccount -PlatformId "imtithal"
-$emdadAccount = New-DemoAccount -PlatformId "emdad"
+$existingAccounts = @()
+$accountsPath = Join-Path $projectRoot "frontend\public\demo-accounts.json"
+if (Test-Path -LiteralPath $accountsPath) {
+    $existingAccounts = @(Get-Content -LiteralPath $accountsPath -Raw | ConvertFrom-Json)
+}
+
+function Get-DemoAccount {
+    param([Parameter(Mandatory)] [string] $PlatformId)
+
+    $existing = $existingAccounts | Where-Object platform_id -eq $PlatformId | Select-Object -First 1
+    if ($existing) {
+        try {
+            $body = @{ email = $existing.email; password = $existing.password } | ConvertTo-Json
+            $login = Invoke-RestMethod -Method Post -Uri "$($supabaseStatus.API_URL)/auth/v1/token?grant_type=password" -Headers $signupHeaders -ContentType "application/json" -Body $body
+            return [pscustomobject]@{
+                Email = $existing.email
+                Password = $existing.password
+                UserId = [guid]::Parse($login.user.id).ToString()
+                AccessToken = $login.access_token
+                PlatformId = $PlatformId
+            }
+        } catch {
+            Write-Host "The existing $PlatformId demo account is no longer valid; creating a new synthetic account." -ForegroundColor Yellow
+        }
+    }
+    return New-DemoAccount -PlatformId $PlatformId
+}
+
+$imtithalAccount = Get-DemoAccount -PlatformId "imtithal"
+$emdadAccount = Get-DemoAccount -PlatformId "emdad"
 
 $frontendEnvironment = @"
 VITE_API_URL=http://127.0.0.1:8000/api/v1
@@ -78,7 +127,7 @@ $demoAccounts = @(
     @{ platform_id = "imtithal"; email = $imtithalAccount.Email; password = $imtithalAccount.Password },
     @{ platform_id = "emdad"; email = $emdadAccount.Email; password = $emdadAccount.Password }
 ) | ConvertTo-Json
-[System.IO.File]::WriteAllText((Join-Path $projectRoot "frontend\public\demo-accounts.json"), $demoAccounts, [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText($accountsPath, $demoAccounts, [System.Text.UTF8Encoding]::new($false))
 
 $sql = @"
 insert into public.tenants (id, name)
@@ -92,7 +141,6 @@ values
 on conflict (user_id, platform_id, tenant_id, role_id) do update set is_active = true;
 "@
 $sql | docker exec -i supabase_db_int-ai-01 psql -U postgres -d postgres | Out-Null
-Set-Clipboard -Value $imtithalAccount.AccessToken
 
 $apiReady = $false
 try {
@@ -123,12 +171,26 @@ if (-not $apiReady) {
     throw "FastAPI did not become ready. Run: .venv\Scripts\python.exe -m uvicorn app.main:app --reload"
 }
 
-$frontendReady = $false
-try {
-    Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:5173" -TimeoutSec 2 | Out-Null
-    $frontendReady = $true
-} catch {
-    $frontendReady = $false
+function Test-ProjectFrontend {
+    param([Parameter(Mandatory)] [int] $Port)
+    try {
+        $response = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$Port" -TimeoutSec 2
+        return $response.Content -match '<title>APTWatch RAG Assistant</title>'
+    } catch {
+        return $false
+    }
+}
+
+$frontendPort = 5173
+$frontendReady = Test-ProjectFrontend -Port $frontendPort
+if (-not $frontendReady) {
+    try {
+        Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:5173" -TimeoutSec 2 | Out-Null
+        $frontendPort = 5174
+        $frontendReady = Test-ProjectFrontend -Port $frontendPort
+    } catch {
+        # 5173 is free; use the project's normal port.
+    }
 }
 
 if (-not $frontendReady) {
@@ -137,12 +199,12 @@ if (-not $frontendReady) {
         try { npm install | Out-Host } finally { Pop-Location }
     }
     $npmPath = (Get-Command npm.cmd).Source
-    Start-Process -FilePath $npmPath -ArgumentList "run", "dev" -WorkingDirectory (Join-Path $projectRoot "frontend") -WindowStyle Hidden
+    Start-Process -FilePath $npmPath -ArgumentList "run", "dev", "--", "--host", "127.0.0.1", "--port", "$frontendPort", "--strictPort" -WorkingDirectory (Join-Path $projectRoot "frontend") -WindowStyle Hidden
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         Start-Sleep -Milliseconds 500
         try {
-            Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:5173" -TimeoutSec 2 | Out-Null
-            $frontendReady = $true
+            $frontendReady = Test-ProjectFrontend -Port $frontendPort
+            if (-not $frontendReady) { continue }
             break
         } catch {
             $frontendReady = $false
@@ -151,26 +213,23 @@ if (-not $frontendReady) {
 }
 
 if (-not $frontendReady) {
-    throw "The React interface did not become ready. Run: cd frontend; npm run dev"
+    throw "The React interface did not become ready on port $frontendPort. Check whether another app is using that port."
 }
 
-Start-Process "http://127.0.0.1:5173"
+Start-Process "http://127.0.0.1:$frontendPort"
 
 Write-Host ""
 Write-Host "The demonstration is ready." -ForegroundColor Green
-Write-Host "Open: http://127.0.0.1:5173"
+Write-Host "Open: http://127.0.0.1:$frontendPort"
 Write-Host ""
 Write-Host "IMTITHAL demonstration account" -ForegroundColor Cyan
-Write-Host "  Email: $($imtithalAccount.Email)"
-Write-Host "  Password: $($imtithalAccount.Password)"
+Write-Host "  Temporary credentials are prefilled in the local sign-in page."
 Write-Host "  Membership: IMTITHAL administrator only"
 Write-Host ""
 Write-Host "EMDAD demonstration account" -ForegroundColor Cyan
-Write-Host "  Email: $($emdadAccount.Email)"
-Write-Host "  Password: $($emdadAccount.Password)"
+Write-Host "  Temporary credentials are prefilled in the local sign-in page."
 Write-Host "  Membership: EMDAD administrator only"
 Write-Host ""
 Write-Host "Shared synthetic tenant: $tenantId"
-Write-Host "The IMTITHAL access token is copied for the optional Swagger 403 demonstration."
 Write-Host "Swagger remains available at http://127.0.0.1:8000/docs if technical details are requested."
 Write-Host "No real or confidential data was created."

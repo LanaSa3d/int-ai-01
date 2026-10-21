@@ -77,6 +77,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .nav-item:hover { color: white; background: rgba(255,255,255,.06); }
 .nav-item.active { color: white; background: rgba(13,155,140,.18); }
 .nav-icon { width: 20px; color: #64cbbf; font-size: 16px; text-align: center; }
+.chat-history-nav { min-height: 0; margin-top: 23px; display: flex; flex: 1; flex-direction: column; }
+.chat-history-heading { padding: 0 5px 9px 12px; display: flex; align-items: center; justify-content: space-between; color: #8295a8; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.chat-history-heading button { width: 28px; height: 28px; border: 0; border-radius: 6px; color: #c6d8e4; background: transparent; font-size: 21px; line-height: 1; }
+.chat-history-heading button:hover { color: white; background: rgba(255,255,255,.08); }
+.chat-history-list { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 3px; }
+.chat-history-item { width: 100%; padding: 10px 12px; overflow: hidden; border: 0; border-radius: 7px; color: #aebdca; background: transparent; font-size: 12px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.chat-history-item:hover, .chat-history-item.active { color: white; background: rgba(255,255,255,.08); }
+.chat-history-item.active { border-left: 2px solid var(--teal); }
+.chat-history-empty { padding: 9px 12px; color: #8295a8; font-size: 11px; }
 .sidebar-account { margin-top: auto; padding: 16px 8px 0; display: grid; grid-template-columns: 36px minmax(0, 1fr) 30px; align-items: center; gap: 10px; border-top: 1px solid rgba(255,255,255,.09); }
 .avatar { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: white; background: linear-gradient(135deg, #7864ce, #a38eea); font-size: 11px; font-weight: 800; }
 .sidebar-account > div:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
@@ -104,11 +113,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .empty-state { width: min(100%, 560px); margin: auto; display: grid; justify-items: center; text-align: center; }
 .assistant-orb { width: 62px; height: 62px; display: grid; place-items: center; border: 1px solid #cfc6f7; border-radius: 18px; color: white; background: linear-gradient(145deg, #7967ce, #9d8be8); font-family: "Segoe UI", Arial, sans-serif; font-size: 23px; font-weight: 800; box-shadow: 0 15px 34px rgba(94,77,174,.22); }
 .empty-state h3 { margin: 20px 0 8px; font-family: "Segoe UI", Arial, sans-serif; font-size: 24px; }
-.empty-state > p { margin-bottom: 23px; color: var(--muted); }
-.suggestion-card { width: 100%; padding: 15px 17px; display: grid; gap: 5px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: white; text-align: left; box-shadow: 0 5px 18px rgba(22,34,53,.04); }
-.suggestion-card:hover { border-color: #b9c7d5; transform: translateY(-1px); }
-.suggestion-card span { color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.suggestion-card strong { font-size: 14px; }
+.empty-state > p { margin-bottom: 0; color: var(--muted); }
 .message-row { display: flex; align-items: flex-start; gap: 11px; }
 .user-message { justify-content: flex-end; }
 .message-avatar { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 10px; font-weight: 800; }
@@ -209,8 +214,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
   .sidebar-brand > span:last-child { display: none; }
   .workspace-identity { display: none; }
   .main-nav { display: flex; justify-content: center; }
+  .chat-history-nav { order: 2; grid-column: 1 / -1; margin-top: 0; flex: initial; max-width: 100%; }
+  .chat-history-heading { padding: 0 0 4px; }
+  .chat-history-list { display: flex; overflow-x: auto; }
+  .chat-history-item { width: auto; max-width: 220px; flex: 0 0 auto; }
   .nav-item { width: auto; }
-  .sidebar-account { margin: 0; padding: 0; border: 0; }
+  .sidebar-account { order: 1; margin: 0; padding: 0; border: 0; }
   .sidebar-account > div:nth-child(2) { display: none; }
   .workspace-header { height: 72px; }
   .status-indicator { display: none; }

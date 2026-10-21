@@ -1,3 +1,4 @@
+import re
 from typing import Annotated
 
 import httpx
@@ -22,6 +23,17 @@ router = APIRouter()
 EMBEDDING_DIMENSIONS = 1024
 MAX_EVIDENCE_CHUNKS = 3
 SIMILARITY_MARGIN = 0.12
+FOLLOW_UP_REFERENCE = re.compile(
+    r"\b(it|its|this|that|these|those|them|their|same|previous|next)\b"
+    r"|what about|ماذا عن|هذا|هذه|ذلك|تلك",
+    re.IGNORECASE,
+)
+
+
+def retrieval_question(question: str, previous_questions: list[str]) -> str:
+    if previous_questions and FOLLOW_UP_REFERENCE.search(question):
+        return f"Previous question: {previous_questions[-1]}\nFollow-up question: {question}"
+    return question
 
 
 def get_vector_retriever(request: Request) -> SupabaseVectorRetriever:
@@ -60,7 +72,9 @@ async def query_chat(
 
     try:
         embeddings = await ollama_client.create_embeddings(
-            [format_retrieval_query(chat_question.question)]
+            [format_retrieval_query(retrieval_question(
+                chat_question.question, chat_question.previous_questions
+            ))]
         )
         if len(embeddings) != 1 or len(embeddings[0]) != EMBEDDING_DIMENSIONS:
             raise ValueError("Unexpected question embedding size.")
@@ -112,6 +126,7 @@ async def query_chat(
                 language=chat_question.language,
                 platform=platform,
                 evidence=relevant_results,
+                previous_questions=chat_question.previous_questions,
             ),
         )
     except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as error:

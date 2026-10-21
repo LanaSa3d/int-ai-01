@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api/v1";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -22,6 +22,19 @@ const PLATFORM_DETAILS = {
   },
 };
 
+function chatStorageKey(userId, membership) {
+  return `int-ai-01:chats:${userId}:${membership.platform_id}:${membership.tenant_id}`;
+}
+
+function readChats(userId, membership) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(chatStorageKey(userId, membership)) ?? "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
 function readableError(status, body) {
   if (status === 401) return "The email or password is incorrect.";
   if (status === 403) return "You do not have access to this workspace.";
@@ -36,12 +49,16 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
+  const [userId, setUserId] = useState("");
   const [memberships, setMemberships] = useState([]);
   const [membershipIndex, setMembershipIndex] = useState(0);
   const [language, setLanguage] = useState("en");
   const [question, setQuestion] = useState("");
-  const [submittedQuestion, setSubmittedQuestion] = useState("");
-  const [answer, setAnswer] = useState(null);
+  const [chats, setChats] = useState([]);
+  const [remoteChats, setRemoteChats] = useState([]);
+  const [remoteMessages, setRemoteMessages] = useState([]);
+  const [activeChatId, setActiveChatId] = useState(null);
+  const [activeChatSource, setActiveChatSource] = useState("remote");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState([]);
@@ -56,6 +73,7 @@ export default function App() {
   const [uploadResult, setUploadResult] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [documentMessage, setDocumentMessage] = useState("");
+  const conversationEndRef = useRef(null);
 
   useEffect(() => {
     async function loadDemoAccounts() {
@@ -78,6 +96,9 @@ export default function App() {
   }, []);
 
   const membership = memberships[membershipIndex];
+  const activeChat = activeChatSource === "remote"
+    ? { messages: remoteMessages }
+    : chats.find((chat) => chat.id === activeChatId);
   const platform = PLATFORM_DETAILS[membership?.platform_id] ?? {
     name: membership?.platform_id?.toUpperCase() ?? "Workspace",
     area: "Enterprise Platform",
@@ -105,11 +126,44 @@ export default function App() {
     if (activeView === "admin" && token && membership && isAdmin) loadDocuments();
   }, [activeView, membershipIndex, token]);
 
+  useEffect(() => {
+    if (userId && membership) {
+      try {
+        localStorage.setItem(chatStorageKey(userId, membership), JSON.stringify(chats));
+      } catch {
+        // Chat remains usable when browser storage is unavailable.
+      }
+    }
+  }, [chats, userId, membershipIndex]);
+
+  useEffect(() => {
+    conversationEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [activeChatId, activeChat?.messages.length, busy]);
+
+  async function loadConversations(accessToken, selectedMembership) {
+    const response = await fetch(`${API_URL}/platforms/${selectedMembership.platform_id}/conversations?tenant_id=${selectedMembership.tenant_id}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(readableError(response.status, body));
+    setRemoteChats(body);
+  }
+
+  async function loadConversation(conversationId, accessToken, selectedMembership) {
+    const response = await fetch(`${API_URL}/platforms/${selectedMembership.platform_id}/conversations/${conversationId}?tenant_id=${selectedMembership.tenant_id}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(readableError(response.status, body));
+    return body.messages.map((message) => message.role === "user"
+      ? { id: message.id, role: "user", text: message.content, language: message.language }
+      : { id: message.id, role: "assistant", answer: { answer: message.content, fallback: message.fallback, citations: message.citations }, language: message.language });
+  }
+
   async function signIn(event) {
     event.preventDefault();
     setBusy(true);
     setError("");
-    setAnswer(null);
     try {
       if (!SUPABASE_KEY) throw new Error("The Supabase configuration is missing.");
       const loginResponse = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
@@ -128,8 +182,14 @@ export default function App() {
       if (!contextBody.memberships.length) throw new Error("This account has no active workspace membership.");
 
       setToken(loginBody.access_token);
+      setUserId(contextBody.user_id);
       setMemberships(contextBody.memberships);
       setMembershipIndex(0);
+      setChats(readChats(contextBody.user_id, contextBody.memberships[0]));
+      await loadConversations(loginBody.access_token, contextBody.memberships[0]);
+      setRemoteMessages([]);
+      setActiveChatId(null);
+      setActiveChatSource("remote");
       setQuestion(SAMPLE_QUESTIONS[contextBody.memberships[0].platform_id] ?? "");
     } catch (caughtError) {
       setError(caughtError.message);
@@ -142,19 +202,75 @@ export default function App() {
     event.preventDefault();
     if (!canSend) return;
     const currentQuestion = question.trim();
+    if (activeChatSource === "remote") {
+      setBusy(true);
+      setError("");
+      setQuestion("");
+      const optimisticMessage = { id: crypto.randomUUID(), role: "user", text: currentQuestion, language };
+      setRemoteMessages((current) => [...current, optimisticMessage]);
+      try {
+        let conversationId = activeChatId;
+        if (!conversationId) {
+          const createResponse = await fetch(`${API_URL}/platforms/${membership.platform_id}/conversations`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ tenant_id: membership.tenant_id }),
+          });
+          const created = await createResponse.json();
+          if (!createResponse.ok) throw new Error(readableError(createResponse.status, created));
+          conversationId = created.id;
+          setActiveChatId(conversationId);
+        }
+        const response = await fetch(`${API_URL}/platforms/${membership.platform_id}/conversations/${conversationId}/query`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ question: currentQuestion, language, tenant_id: membership.tenant_id }),
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(readableError(response.status, body));
+        setRemoteMessages(await loadConversation(conversationId, token, membership));
+        await loadConversations(token, membership);
+      } catch (caughtError) {
+        setRemoteMessages((current) => current.filter((message) => message.id !== optimisticMessage.id));
+        setError(caughtError.message);
+        setQuestion(currentQuestion);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    const previousQuestions = activeChat?.messages
+      .filter((message) => message.role === "user")
+      .slice(-3)
+      .map((message) => message.text) ?? [];
+    const chatId = activeChatId ?? crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    const questionMessage = { id: messageId, role: "user", text: currentQuestion, language };
+    if (!activeChatId) {
+      setActiveChatId(chatId);
+      setChats((current) => [{ id: chatId, title: currentQuestion, messages: [questionMessage] }, ...current]);
+    } else {
+      setChats((current) => {
+        const chat = current.find((item) => item.id === chatId);
+        return chat
+          ? [{ ...chat, messages: [...chat.messages, questionMessage] }, ...current.filter((item) => item.id !== chatId)]
+          : current;
+      });
+    }
     setBusy(true);
     setError("");
-    setAnswer(null);
-    setSubmittedQuestion(currentQuestion);
+    setQuestion("");
     try {
       const response = await fetch(`${API_URL}/platforms/${membership.platform_id}/chat/query`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ question: currentQuestion, language, tenant_id: membership.tenant_id }),
+        body: JSON.stringify({ question: currentQuestion, language, tenant_id: membership.tenant_id, previous_questions: previousQuestions }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(readableError(response.status, body));
-      setAnswer(body);
+      setChats((current) => current.map((chat) => chat.id === chatId
+        ? { ...chat, messages: [...chat.messages, { id: crypto.randomUUID(), role: "assistant", answer: body, language }] }
+        : chat));
     } catch (caughtError) {
       setError(caughtError.message);
     } finally {
@@ -240,25 +356,33 @@ export default function App() {
   function selectMembership(index) {
     const nextMembership = memberships[index];
     setMembershipIndex(index);
+    setChats(readChats(userId, nextMembership));
+    setRemoteChats([]);
+    setRemoteMessages([]);
+    setActiveChatId(null);
+    setActiveChatSource("remote");
     setQuestion(SAMPLE_QUESTIONS[nextMembership.platform_id] ?? "");
-    setSubmittedQuestion("");
-    setAnswer(null);
     setError("");
     setActiveView("chat");
     setUploadResult(null);
     setDocuments([]);
     setDocumentMessage("");
+    loadConversations(token, nextMembership).catch((caughtError) => setError(caughtError.message));
   }
 
   function signOut() {
     setToken("");
+    setUserId("");
     setMemberships([]);
+    setChats([]);
+    setRemoteChats([]);
+    setRemoteMessages([]);
+    setActiveChatId(null);
+    setActiveChatSource("remote");
     const selectedAccount = demoAccounts.find((account) => account.platform_id === selectedDemoPlatform);
     setEmail(selectedAccount?.email ?? "");
     setPassword(selectedAccount?.password ?? "");
     setQuestion("");
-    setSubmittedQuestion("");
-    setAnswer(null);
     setError("");
     setActiveView("chat");
     setUploadResult(null);
@@ -271,6 +395,43 @@ export default function App() {
     setEmail(account.email);
     setPassword(account.password);
     setError("");
+  }
+
+  function newChat() {
+    if (busy) return;
+    setActiveChatId(null);
+    setActiveChatSource("remote");
+    setRemoteMessages([]);
+    setQuestion(SAMPLE_QUESTIONS[membership.platform_id] ?? "");
+    setError("");
+    setActiveView("chat");
+  }
+
+  function openChat(chatId) {
+    if (busy) return;
+    setActiveChatId(chatId);
+    setActiveChatSource("local");
+    setQuestion("");
+    setError("");
+    setActiveView("chat");
+  }
+
+  async function openRemoteChat(chatId) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const messages = await loadConversation(chatId, token, membership);
+      setRemoteMessages(messages);
+      setActiveChatId(chatId);
+      setActiveChatSource("remote");
+      setQuestion("");
+      setActiveView("chat");
+    } catch (caughtError) {
+      setError(caughtError.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (!token) {
@@ -317,6 +478,14 @@ export default function App() {
           <button className={activeView === "chat" ? "nav-item active" : "nav-item"} type="button" onClick={() => { setActiveView("chat"); setError(""); }}><span className="nav-icon">◈</span>Assistant</button>
           {isAdmin && <button className={activeView === "admin" ? "nav-item active" : "nav-item"} type="button" onClick={() => { setActiveView("admin"); setError(""); }}><span className="nav-icon">▤</span>Knowledge base</button>}
         </nav>
+        <div className="chat-history-nav">
+          <div className="chat-history-heading"><span>Chats</span><button type="button" onClick={newChat} disabled={busy} title="New chat" aria-label="New chat">＋</button></div>
+          <div className="chat-history-list">
+            {remoteChats.map((chat) => <button type="button" key={chat.id} className={`chat-history-item ${activeChatSource === "remote" && chat.id === activeChatId && activeView === "chat" ? "active" : ""}`} onClick={() => openRemoteChat(chat.id)} disabled={busy} title={chat.title}>{chat.title}</button>)}
+            {remoteChats.length === 0 && <span className="chat-history-empty">No saved chats yet</span>}
+          </div>
+          {chats.length > 0 && <><div className="chat-history-heading"><span>Earlier on this device</span></div><div className="chat-history-list">{chats.map((chat) => <button type="button" key={chat.id} className={`chat-history-item ${activeChatSource === "local" && chat.id === activeChatId && activeView === "chat" ? "active" : ""}`} onClick={() => openChat(chat.id)} disabled={busy} title={chat.title}>{chat.title}</button>)}</div></>}
+        </div>
         <div className="sidebar-account"><div className="avatar">LS</div><div><strong>Lana Saad</strong><span>{formatRole(membership.role_id)}</span></div><button className="signout-button" type="button" onClick={signOut} aria-label="Sign out">↗</button></div>
       </aside>
 
@@ -336,25 +505,24 @@ export default function App() {
               <label className="language-select"><span>Language</span><select value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="ar">العربية</option></select></label>
             </div>
             <div className="conversation" aria-live="polite">
-              {!submittedQuestion && !busy && !answer && (
+              {!activeChat?.messages.length && !busy && (
                 <div className="empty-state">
                   <div className="assistant-orb">A</div><h3>How can I help?</h3><p>I’ll answer using the documents available in this workspace.</p>
-                  <button type="button" className="suggestion-card" onClick={() => setQuestion(SAMPLE_QUESTIONS[membership.platform_id] ?? "")}><span>Suggested question</span><strong>{SAMPLE_QUESTIONS[membership.platform_id]}</strong></button>
                 </div>
               )}
-              {submittedQuestion && <div className="message-row user-message"><div className="message-bubble" dir={direction}>{submittedQuestion}</div><div className="message-avatar user">LS</div></div>}
-              {busy && submittedQuestion && <div className="message-row assistant-message"><div className="message-avatar assistant">A</div><div className="thinking-bubble"><span /><span /><span /></div></div>}
-              {answer && (
-                <div className="message-row assistant-message">
+              {activeChat?.messages.map((message) => message.role === "user" ? <div className="message-row user-message" key={message.id}><div className="message-bubble" dir={message.language === "ar" ? "rtl" : "ltr"}>{message.text}</div><div className="message-avatar user">LS</div></div> : (
+                <div className="message-row assistant-message" key={message.id}>
                   <div className="message-avatar assistant">A</div>
-                  <div className={`assistant-response ${answer.fallback ? "fallback" : ""}`} dir={direction}>
-                    <div className="response-label">{answer.fallback ? "No matching evidence" : "Answer"}</div>
-                    <p>{answer.answer}</p>
-                    {answer.citations.length > 0 && <div className="source-section"><span className="source-heading">Sources</span>{answer.citations.map((citation, index) => <div className="source-item" key={`${citation.document_name}-${citation.page}-${citation.section}`}><span className="source-number">{index + 1}</span><div><strong>{citation.document_name}</strong><span>Version {citation.version} · Page {citation.page} · {citation.section}</span></div></div>)}</div>}
+                  <div className={`assistant-response ${message.answer.fallback ? "fallback" : ""}`} dir={message.language === "ar" ? "rtl" : "ltr"}>
+                    <div className="response-label">{message.answer.fallback ? "No matching evidence" : "Answer"}</div>
+                    <p>{message.answer.answer}</p>
+                    {message.answer.citations.length > 0 && <div className="source-section"><span className="source-heading">Sources</span>{message.answer.citations.map((citation, index) => <div className="source-item" key={`${citation.document_name}-${citation.page}-${citation.section}`}><span className="source-number">{index + 1}</span><div><strong>{citation.document_name}</strong><span>Version {citation.version} · Page {citation.page} · {citation.section}</span></div></div>)}</div>}
                   </div>
                 </div>
-              )}
+              ))}
+              {busy && activeView === "chat" && <div className="message-row assistant-message"><div className="message-avatar assistant">A</div><div className="thinking-bubble"><span /><span /><span /></div></div>}
               {error && <div className="alert error conversation-alert" role="alert">{error}</div>}
+              <div ref={conversationEndRef} />
             </div>
             <form className="composer" onSubmit={askQuestion}>
               <textarea dir={direction} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (canSend) event.currentTarget.form.requestSubmit(); } }} placeholder={`Ask ${platform.name} a question…`} rows="2" />
