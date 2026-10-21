@@ -77,6 +77,12 @@ never evidence or authorization. The server writes the question, grounded answer
 and citations derived from retrieved chunks in one SQL transaction. Direct user reads also pass
 RLS on conversations, messages, and citations. Only the backend service credential can write them.
 
+Feedback is scoped to a saved assistant message in the signed-in user's conversation. FastAPI
+checks this relationship before using its server credential. The audit endpoint requires an
+active platform-admin membership and returns only events for that platform and tenant. Audit
+records contain IDs, event type, result, time, and duration, never prompts or answer contents.
+The database rejects audit updates and deletes.
+
 The old stateless chat endpoint remains for compatibility. Browser-only chats created before this
 phase stay in a separate local-history list rather than being silently imported as verified records.
 

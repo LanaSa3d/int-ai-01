@@ -1,3 +1,4 @@
+from time import perf_counter
 from typing import Annotated
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from app.auth.dependencies import (
     get_trusted_user_context,
     require_membership,
 )
+from app.conversations.activity import ActivityStore
 from app.conversations.store import SupabaseConversationStore
 from app.models.chat import ChatAnswer, ChatQuestion
 from app.models.conversations import (
@@ -29,6 +31,13 @@ def get_conversation_store(request: Request) -> SupabaseConversationStore:
     if not settings.supabase_secret_key:
         raise HTTPException(status_code=503, detail="Conversation storage is not configured.")
     return SupabaseConversationStore(settings.supabase_url, settings.supabase_secret_key)
+
+
+def get_activity_store(request: Request) -> ActivityStore:
+    settings = request.app.state.settings
+    if not settings.supabase_secret_key:
+        raise HTTPException(status_code=503, detail="Activity storage is not configured.")
+    return ActivityStore(settings.supabase_url, settings.supabase_secret_key)
 
 
 def storage_error(error: httpx.HTTPError) -> HTTPException:
@@ -104,7 +113,9 @@ async def query_conversation(
     ollama_client: Annotated[OllamaClient, Depends(get_ollama_client)],
     retriever: Annotated[SupabaseVectorRetriever, Depends(get_vector_retriever)],
     store: Annotated[SupabaseConversationStore, Depends(get_conversation_store)],
+    activity: Annotated[ActivityStore, Depends(get_activity_store)],
 ) -> ChatAnswer:
+    started_at = perf_counter()
     require_membership(context, platform_id, chat_question.tenant_id)
     try:
         conversation = await store.get(
@@ -126,6 +137,11 @@ async def query_conversation(
         await store.save_exchange(
             conversation_id, context.user_id, platform_id, chat_question.tenant_id,
             chat_question.question, chat_question.language, answer,
+        )
+        await activity.record(
+            context.user_id, platform_id, chat_question.tenant_id,
+            "answer", "fallback" if answer.fallback else "answered",
+            conversation_id, started_at,
         )
     except httpx.HTTPError as error:
         raise storage_error(error) from error

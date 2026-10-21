@@ -73,7 +73,8 @@ class SupabaseConversationStore:
                     "select": (
                         "id,title,created_at,updated_at,"
                         "messages(id,role,content,language,fallback,created_at,"
-                        "citations(document_name,version,page,section))"
+                        "citations(document_name,version,page,section),"
+                        "feedback(id,message_id,rating,comment,updated_at))"
                     ),
                     "id": f"eq.{conversation_id}",
                     "user_id": f"eq.{user_id}",

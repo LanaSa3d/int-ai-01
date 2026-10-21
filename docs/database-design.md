@@ -16,6 +16,8 @@ The database runs on this computer through Supabase and Docker. The SQL migratio
 | `conversations` | Owns one chat for a verified user, platform, and tenant. |
 | `messages` | Stores ordered user questions and assistant answers, including fallback state. |
 | `citations` | Stores source metadata attached only to a saved assistant message. |
+| `feedback` | Stores one rating and optional short note for an owned assistant message. |
+| `audit_events` | Append-only, redacted event metadata for one platform and tenant. |
 
 ## How they connect
 
@@ -32,13 +34,15 @@ erDiagram
     TENANTS ||--o{ CONVERSATIONS : scopes
     CONVERSATIONS ||--o{ MESSAGES : contains
     MESSAGES ||--o{ CITATIONS : cites
+    MESSAGES ||--o| FEEDBACK : rated_by
+    PLATFORMS ||--o{ AUDIT_EVENTS : records
 ```
 
 Example: if Lana is a platform user for Tenant A in IMTITHAL, her membership permits only documents whose platform is IMTITHAL, whose tenant is Tenant A or explicitly shared, and whose allowed roles include platform user.
 
 ## Important security rules
 
-- Row Level Security is enabled on all ten exposed tables.
+- Row Level Security is enabled on all twelve exposed tables.
 - A user cannot provide a role or tenant in a question and gain access. Those values come from `platform_memberships`.
 - Shared documents use the explicit value `scope_type = 'shared'`; they are not accidentally treated as shared because data is missing.
 - Only document versions marked `approved` may expose chunks to a signed-in user.
@@ -65,6 +69,12 @@ The transactional `save_conversation_exchange` function is executable only by th
 role. It checks conversation ownership and scope before inserting a question, answer, and the
 server's verified citations. A fallback cannot carry citations. Browser users have read-only
 RLS access to their own active workspace conversations; no direct browser write policy exists.
+
+`20261021110000_feedback_audit.sql` adds feedback and append-only audit events. Authenticated
+users can read only feedback for their own visible assistant messages; only active platform
+administrators can read audit events for their platform and tenant. Browser clients cannot write
+either table directly. A database trigger rejects audit updates and deletes, including those
+attempted with the server credential.
 
 ## Trusted context endpoint
 

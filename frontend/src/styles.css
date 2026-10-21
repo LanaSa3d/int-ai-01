@@ -132,6 +132,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .source-item div { display: grid; gap: 3px; }
 .source-item strong { font-size: 12px; }
 .source-item div span { color: var(--muted); font-size: 11px; }
+.feedback-controls { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.feedback-controls > span { color: var(--muted); font-size: 11px; }
+.feedback-controls button { min-width: 29px; height: 29px; border: 1px solid var(--line); border-radius: 6px; background: white; cursor: pointer; }
+.feedback-controls button[aria-pressed="true"] { border-color: var(--teal); background: #e7f6f3; }
+.feedback-controls input { flex: 1 1 140px; min-width: 0; height: 29px; padding: 0 8px; font-size: 11px; }
+.feedback-controls .feedback-save { padding: 0 8px; color: var(--teal-dark); font-size: 10px; font-weight: 700; }
 .thinking-bubble { height: 39px; padding: 0 15px; display: flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 4px 13px 13px 13px; background: white; }
 .thinking-bubble span { width: 6px; height: 6px; border-radius: 50%; background: #8f9bad; animation: pulse 1s infinite ease-in-out; }
 .thinking-bubble span:nth-child(2) { animation-delay: .14s; }

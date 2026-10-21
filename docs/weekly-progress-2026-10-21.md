@@ -140,7 +140,28 @@ demo passwords or backend keys on the projected screen.
 ### Limitations and next step
 
 This is local prototype storage, not a production deployment. Earlier browser-only chats are
-not imported as verified records. The next phase is thumbs up/down feedback and immutable,
-redacted audit events. Retire remains a recoverable retrieval exclusion; replacement remains a
+not imported as verified records. Feedback and audit were the next phase and are documented
+below. Retire remains a recoverable retrieval exclusion; replacement remains a
 new version; Ollama remains on the Windows host; an administrator-only audit API is the simplest
 temporary audit-view choice.
+
+## Feedback and audit phase completed later today
+
+The existing saved-conversation API now accepts thumbs up/down and an optional short note for
+each assistant message. FastAPI confirms the message belongs to the authenticated user's exact
+platform and tenant before the server writes it. `feedback` keeps one changeable rating per
+assistant message. `audit_events` records answer and feedback event metadata only; a database
+trigger rejects update or delete. Only active platform administrators can list the latest 100
+events for their workspace through the API. There is no audit screen yet.
+
+Important files: `supabase/migrations/20261021110000_feedback_audit.sql`,
+`app/api/activity.py`, `app/conversations/activity.py`, `app/api/conversations.py`, and
+`frontend/src/App.jsx`. The answer path records `answered` or `fallback` with elapsed time;
+the feedback path records `recorded`. The event payload never contains questions, prompts,
+tokens, document text, or generated answers.
+
+The SQL migration applied locally without resetting data. A live IMTITHAL Qwen answer returned
+two citations, a thumbs-up rating persisted after reopening the chat, and the admin audit API
+returned two events with only permitted metadata fields. Focused integration and unit tests
+cover access checks and redaction. Full project check results are recorded in the final test
+report after the remaining phases. The next phase is bilingual evaluation and security testing.

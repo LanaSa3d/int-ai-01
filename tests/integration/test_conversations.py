@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.ai.dependencies import get_ollama_client
 from app.api.chat import get_vector_retriever
-from app.api.conversations import get_conversation_store
+from app.api.conversations import get_activity_store, get_conversation_store
 from app.auth.dependencies import TrustedUserContext, get_trusted_user_context
 from app.auth.supabase_access import Membership
 from app.main import app
@@ -60,6 +60,11 @@ class FakeStore:
         self.saved.append((question, answer))
 
 
+class FakeActivity:
+    async def record(self, *_args: object) -> None:
+        pass
+
+
 class FakeOllama:
     prompt = ""
 
@@ -89,6 +94,7 @@ def setup(user_id: UUID = USER, memberships: tuple[Membership, ...] | None = Non
 
     app.dependency_overrides[get_trusted_user_context] = context
     app.dependency_overrides[get_conversation_store] = FakeStore
+    app.dependency_overrides[get_activity_store] = FakeActivity
     app.dependency_overrides[get_ollama_client] = FakeOllama
     app.dependency_overrides[get_vector_retriever] = FakeRetriever
 

@@ -13,8 +13,8 @@ a claim that every listed feature is finished. The local RAG path, PDF administr
 interface exist. Multi-format ingestion is implemented, automated checks pass, and the new
 Supabase migration and synthetic uploads were verified locally. Database-backed conversations,
 messages, citations, bounded follow-ups, and RLS isolation are now verified locally too. Earlier
-browser-only chats remain separate. Feedback/audit, evaluation, final Docker delivery, and
-handover remain. The next focused phase is feedback and redacted audit events.
+browser-only chats remain separate. Feedback and redacted, append-only audit events are now
+implemented and locally verified. Evaluation, final Docker delivery, and handover remain.
 
 This is a seven-week project plan, not an internship-long plan. It starts the RAG implementation in Week 2 so APTWatch can review working logic early instead of waiting until the final weeks.
 

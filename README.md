@@ -45,6 +45,12 @@ loads at most six recent messages from that conversation, uses earlier questions
 follow-ups, and saves the question, answer, and retrieved citations in one transaction. The
 older `/chat/query` endpoint remains available as a stateless compatibility path.
 
+The feedback phase adds one thumbs up/down rating and an optional 500-character note to each
+saved assistant message. The API checks the signed-in user's conversation scope before writing.
+An administrator-only `GET /api/v1/platforms/{platform_id}/audit-events` endpoint returns the
+latest 100 redacted metadata records. Audit writes contain IDs, event type, result, and duration,
+not questions, answers, prompts, tokens, or document text.
+
 For this laptop, INT-AI-01 React is running at `http://127.0.0.1:5174` because port 5173 is
 occupied by an unrelated application. FastAPI remains at `http://127.0.0.1:8000`.
 

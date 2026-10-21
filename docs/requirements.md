@@ -61,7 +61,12 @@ user, platform, and tenant scope is checked by FastAPI and protected by RLS. Fol
 most six recent stored messages; client-supplied history is ignored in this flow. Earlier
 browser-local chats remain on their original browser origin and appear separately only there;
 port 5173 storage is not visible on the port 5174 page. This satisfies the conversation
-phase locally; feedback and audit events remain for the next phase.
+phase locally.
+
+Feedback and audit are now implemented locally. Each saved assistant message can receive one
+thumbs up/down rating and an optional note. The feedback API verifies the owning user,
+platform, and tenant. Answer and feedback events write only redacted metadata to an append-only
+table. An active platform administrator can read only events for the matching workspace.
 
 ## Phase map
 

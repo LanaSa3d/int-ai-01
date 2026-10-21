@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api/v1";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -57,6 +58,7 @@ export default function App() {
   const [chats, setChats] = useState([]);
   const [remoteChats, setRemoteChats] = useState([]);
   const [remoteMessages, setRemoteMessages] = useState([]);
+  const [feedbackDrafts, setFeedbackDrafts] = useState({});
   const [activeChatId, setActiveChatId] = useState(null);
   const [activeChatSource, setActiveChatSource] = useState("remote");
   const [error, setError] = useState("");
@@ -157,7 +159,7 @@ export default function App() {
     if (!response.ok) throw new Error(readableError(response.status, body));
     return body.messages.map((message) => message.role === "user"
       ? { id: message.id, role: "user", text: message.content, language: message.language }
-      : { id: message.id, role: "assistant", answer: { answer: message.content, fallback: message.fallback, citations: message.citations }, language: message.language });
+      : { id: message.id, role: "assistant", answer: { answer: message.content, fallback: message.fallback, citations: message.citations }, language: message.language, feedback: message.feedback });
   }
 
   async function signIn(event) {
@@ -434,6 +436,26 @@ export default function App() {
     }
   }
 
+  async function saveFeedback(messageId, rating) {
+    if (busy || activeChatSource !== "remote" || !activeChatId) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${API_URL}/platforms/${membership.platform_id}/conversations/${activeChatId}/messages/${messageId}/feedback`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ tenant_id: membership.tenant_id, rating, comment: feedbackDrafts[messageId]?.trim() || null }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(readableError(response.status, body));
+      setRemoteMessages((current) => current.map((message) => message.id === messageId ? { ...message, feedback: body } : message));
+    } catch (caughtError) {
+      setError(caughtError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!token) {
     return (
       <main className="auth-page">
@@ -517,6 +539,7 @@ export default function App() {
                     <div className="response-label">{message.answer.fallback ? "No matching evidence" : "Answer"}</div>
                     <p>{message.answer.answer}</p>
                     {message.answer.citations.length > 0 && <div className="source-section"><span className="source-heading">Sources</span>{message.answer.citations.map((citation, index) => <div className="source-item" key={`${citation.document_name}-${citation.page}-${citation.section}`}><span className="source-number">{index + 1}</span><div><strong>{citation.document_name}</strong><span>Version {citation.version} · Page {citation.page} · {citation.section}</span></div></div>)}</div>}
+                    {activeChatSource === "remote" && <div className="feedback-controls"><span>Helpful?</span><button type="button" title="Helpful answer" aria-label="Helpful answer" aria-pressed={message.feedback?.rating === 1} disabled={busy} onClick={() => saveFeedback(message.id, 1)}><ThumbsUp size={15} /></button><button type="button" title="Not helpful" aria-label="Not helpful" aria-pressed={message.feedback?.rating === -1} disabled={busy} onClick={() => saveFeedback(message.id, -1)}><ThumbsDown size={15} /></button><input type="text" maxLength="500" aria-label="Optional feedback note" placeholder="Optional note" value={feedbackDrafts[message.id] ?? message.feedback?.comment ?? ""} onChange={(event) => setFeedbackDrafts((current) => ({ ...current, [message.id]: event.target.value }))} /><button type="button" className="feedback-save" disabled={busy || !message.feedback} onClick={() => saveFeedback(message.id, message.feedback.rating)}>Save note</button></div>}
                   </div>
                 </div>
               ))}
