@@ -190,3 +190,11 @@ Windows so its two downloaded models are reused. The API container reaches both 
 `host.docker.internal`. Secrets come from the ignored `.env`; no tracked Compose value or image
 contains the backend key. Startup, shutdown, restart, health, and persistence instructions are in
 `docs/docker-delivery.md`. Final documentation and presentation are next.
+
+## Final handover documentation completed
+
+The handover now includes focused setup, API, user, administrator, security, Docker, evaluation,
+test, limitation, demonstration, and final-summary guides. The four visible decisions remain
+explicit: retire preserves history instead of permanent deletion; replace creates a new version;
+Ollama stays on Windows; audit events are administrator API only. The final presentation package
+summarizes the finished project and provides a natural live-demo script and backup plan.

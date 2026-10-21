@@ -16,7 +16,8 @@ messages, citations, bounded follow-ups, and RLS isolation are now verified loca
 browser-only chats remain separate. Feedback and redacted, append-only audit events are now
 implemented and locally verified. The bilingual evaluation and security suite passed all nine
 live cases and deterministic injection/citation tests. Dockerfiles, Compose, health checks, and
-host Ollama/Supabase instructions are now complete. Final documentation and handover remain.
+host Ollama/Supabase instructions are complete. Setup, API, user, administrator, security, test,
+limitations, demonstration, and final-summary guides now complete the local handover.
 
 This is a seven-week project plan, not an internship-long plan. It starts the RAG implementation in Week 2 so APTWatch can review working logic early instead of waiting until the final weeks.
 
