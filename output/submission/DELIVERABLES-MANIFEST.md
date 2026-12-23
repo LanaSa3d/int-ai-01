@@ -36,3 +36,13 @@
 
 The traceability matrix records all partial evidence. The ZIPs exclude credentials, local account
 files, `.env` files, dependencies, models, caches, and local databases.
+
+## December 4 report revision
+
+- Final report: `output/pdf/INT-AI-01_Final_Report_2026-12-04.pdf`
+- Presentation guide: `output/pdf/INT-AI-01_Combined_Report_Presentation_Guide_2026-12-04.pdf`
+- Public benchmark evidence: `evaluation/public-benchmark-results-2026-12-04.json`
+
+The benchmark evidence records a small local comparison (five cases per dataset) using the
+project's chunker and local Qwen models in an isolated benchmark harness. It is not an
+end-to-end authorization or production-scale evaluation and does not replace the platform tests.
